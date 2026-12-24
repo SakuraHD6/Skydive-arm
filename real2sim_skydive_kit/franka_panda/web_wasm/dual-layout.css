@@ -1,0 +1,50 @@
+/* Reference-style three-camera layout shared by Panda and Piper dual consoles. */
+.dual-reference .control-deck { display: flex; flex-direction: column; height: auto; min-height: calc(100dvh - var(--bar)); padding: var(--gap) var(--edge); }
+.dual-reference .visual-column { display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(330px, 1fr); grid-template-rows: minmax(480px, calc(100dvh - 310px)); gap: 12px; }
+.dual-reference .scene-panel { min-height: 480px; overflow: hidden; }
+.dual-reference .scene-header { height: 52px; }
+.dual-reference .lower-deck { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 12px; min-height: 0; }
+.dual-reference .lower-deck > .depth-panel { min-height: 0; }
+.dual-reference .lower-deck > .telemetry-panel { display: none !important; }
+.dual-reference .visual-column .depth-panel { min-height: 0; }
+.dual-reference .depth-panel { min-height: 0; border-radius: 12px; }
+.dual-reference .camera-mode { position: absolute; right: 12px; top: 12px; z-index: 3; display: flex; gap: 3px; padding: 3px; border-radius: 7px; background: #ffffffe8; }
+.dual-reference .camera-mode button { height: 26px; padding: 0 8px; font-size: 10px; color: #65758c; }
+.dual-reference .camera-mode button.active { color: #fff; background: #2565ee; }
+.dual-reference .camera-mode button[data-camera-mode="depth"].active { background: #51439c; }
+.dual-reference .dual-control-deck { display: flex; flex-direction: column; gap: 12px; }
+.dual-reference .dual-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 10px 16px; }
+.dual-reference .dual-toolbar .step-selector { padding: 0; background: transparent; }
+.dual-reference .dual-toolbar .chip-btn.active { color: white; background: var(--accent); }
+.dual-reference .dual-toolbar .toolbar-label { color: var(--muted); font-size: 11px; }
+.dual-reference .dual-toolbar .toolbar-spacer { flex: 1; }
+.dual-reference .dual-toolbar .chip-btn.active[aria-pressed="true"] { background: var(--accent); }
+.dual-reference .dual-control-deck .control-column { display: grid !important; grid-template-columns: 1fr 1fr !important; grid-template-rows: auto !important; gap: 12px; min-height: 0 !important; height: auto !important; }
+.dual-reference .dual-control-deck .control-column .arms-panel { height: auto !important; min-height: 0 !important; }
+.dual-reference .dual-control-deck .control-column .arms-panel .arm-panel { flex: none !important; min-height: 0 !important; }
+.dual-reference .dual-control-deck .arm-panel { flex: none !important; }
+.dual-reference .arms-panel { padding: 0 16px 14px; }
+.dual-reference .arm-panel { padding-top: 10px; overflow: visible; }
+.dual-reference .arm-panel .arm-head { margin-bottom: 10px; }
+.dual-reference .dual-control-deck .axis-controls { display: grid; flex: none !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; grid-template-rows: none !important; gap: 8px; }
+.dual-reference .axis-controls .axis-row { display: grid; grid-template-columns: minmax(35px, 1fr) 48px minmax(35px, 1fr); min-height: 52px; }
+.dual-reference .axis-controls .axis-row span small { display: none; }
+.dual-reference .dual-gripper { display: grid; grid-template-columns: auto auto 34px minmax(50px, 1fr) 34px auto; align-items: center; gap: 6px; margin-bottom: 10px; }
+.dual-reference .dual-gripper span { font: 500 11px var(--numeric); color: #52647c; white-space: nowrap; }
+.dual-reference .dual-gripper button { min-width: 0; padding: 0 5px; }
+.dual-reference .dual-telemetry { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 22px; color: var(--muted); font-size: 11px; }
+.dual-reference .dual-telemetry b { color: #364b66; font-weight: 500; }
+.dual-reference .dual-telemetry .warning { margin-left: auto; }
+.dual-reference .dual-telemetry .warning:empty { display: none; }
+.dual-reference .telemetry-panel { display: none; }
+@media (max-width: 1150px) {
+ .dual-reference .visual-column { grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr); }
+ .dual-reference .dual-control-deck .control-column { grid-template-columns: 1fr; }
+}
+@media (max-width: 800px) {
+ .dual-reference .visual-column { grid-template-columns: 1fr; grid-template-rows: 480px 560px; }
+ .dual-reference .scene-panel { min-height: 480px; }
+ .dual-reference .axis-controls { grid-template-columns: 1fr; }
+ .dual-reference .dual-gripper { grid-template-columns: auto auto 32px minmax(45px, 1fr) 32px auto; }
+ .dual-reference .dual-toolbar { gap: 10px; }
+}

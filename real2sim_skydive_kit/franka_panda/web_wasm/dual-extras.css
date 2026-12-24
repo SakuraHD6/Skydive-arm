@@ -1,0 +1,71 @@
+/* Additions to the reference dual-arm stylesheet: fixed top bar, RGB/depth toggles. */
+:root { --topbar: 58px; }
+.topbar { position: fixed; z-index: 50; inset: 0 0 auto 0; height: var(--topbar); padding: 0 clamp(12px, 1.6vw, 28px); display: flex; align-items: center; gap: 14px; background: #fffffff2; backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); white-space: nowrap; }
+.topbar .brand { display: flex; align-items: center; gap: 9px; }
+.topbar .brand-mark { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; color: white; background: #2565ee; }
+.topbar .brand-mark svg { width: 19px; height: 19px; }
+.topbar h1 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -.02em; }
+.topbar h1 span { color: #a1acbb; font-weight: 400; margin: 0 4px; }
+.topbar .mode-badge { font: 600 10px var(--num); color: #1c63cf; background: #eaf2ff; border: 1px solid #d5e5ff; border-radius: 5px; padding: 4px 7px; }
+.topbar .workspace { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.topbar select { appearance: none; height: 36px; width: 186px; padding: 0 28px 0 11px; border: 1px solid #d9e1eb; border-radius: 8px; color: #334b6b; font-size: 13px; font-weight: 500;
+  background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23667790' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center/14px; }
+.topbar .nav-btn { height: 36px; padding: 0 12px; color: #405069; font-size: 13px; font-weight: 500; }
+.topbar .nav-btn[aria-pressed='true'] { color: var(--blue); background: var(--wash); border-color: #b9d2ff; }
+.topbar .nav-btn.danger { color: #a84045; }
+body { padding-top: var(--topbar); }
+main { height: calc(100dvh - var(--topbar)); }
+body.focus-mode #bar, body.focus-mode #panels { display: none; }
+body.focus-mode main { grid-template-rows: minmax(0, 1fr); }
+@media (max-width: 900px) { .topbar .mode-badge, .topbar h1 span:last-child { display: none; } .topbar select { width: 150px; } }
+@media (max-width: 740px) { main { height: auto; } .topbar { gap: 8px; } .topbar h1 { font-size: 13px; } .topbar .nav-btn { padding: 0 8px; } .topbar select { width: 128px; } }
+.camera-mode { position: absolute; z-index: 3; right: 13px; top: 13px; display: flex; padding: 3px; gap: 2px; border-radius: 8px; background: #182639bd; }
+.joint-disclosure { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; color: var(--muted); }
+.joint-disclosure h2 { display: flex; align-items: center; gap: 9px; margin: 0; color: var(--ink); font-size: 14px; font-weight: 600; }
+.joint-disclosure h2 svg { width: 18px; height: 18px; color: var(--blue); }
+.joint-eye { width: 30px; height: 30px; padding: 0; border: 0; background: transparent; color: #74849a; }
+.joint-eye:hover { color: var(--blue); background: var(--wash); }
+.joint-eye svg { width: 18px; height: 18px; }
+.joint-eye .eye-off, .joint-eye[aria-expanded='true'] .eye-on { display: none; }
+.joint-eye[aria-expanded='true'] .eye-off { display: block; }
+.joint-state { margin-left: auto; font-size: 12px; }
+.joint-panels { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.joint-panels[hidden] { display: none; }
+.joint-panel { padding: 12px 18px; }
+.joint-panel h3 { margin: 0 0 10px; font-size: 13px; }
+.joint-row { display: grid; grid-template-columns: 28px minmax(50px, 1fr) 62px 30px 30px; align-items: center; gap: 7px; min-height: 34px; }
+.joint-row label { font: 600 12px var(--num); color: #4b5b73; }
+.joint-row input { min-width: 0; accent-color: var(--arm); }
+.joint-row output { font: 500 11px var(--num); text-align: right; }
+.joint-row button { height: 28px; padding: 0; border-color: var(--line); background: #f8fafd; }
+@media (max-width: 740px) { .joint-panels { grid-template-columns: 1fr; } }
+
+.camera-mode button { height: 24px; padding: 0 9px; border: 0; border-radius: 6px; background: none; color: #dbe4f2; font-size: 12px; }
+.camera-mode button:hover { background: #ffffff22; color: white; }
+.camera-mode button[aria-pressed='true'] { background: white; color: var(--arm); }
+.task-status { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.task-status b { color: #087b60; font-weight: 600; }
+@media (max-width: 1090px) { .task-status { display: none; } }
+
+/* Keep the reference three-camera grid intact; the joint disclosure has its own row. */
+main { grid-template-rows: auto minmax(390px, 1fr) auto clamp(222px, 28.5vh, 330px); }
+#jointDisclosure { display: flex; grid-template-rows: none; }
+.joint-panel { display: block; }
+@media (max-width: 740px) { main { grid-template-rows: auto clamp(355px, 96vw, 610px) auto auto; } }
+/* Expanded joints extend the document instead of shrinking the camera feeds. */
+main:has(#jointPanels:not([hidden])) { height: auto; min-height: calc(100dvh - var(--topbar)); grid-template-rows: minmax(390px, 1fr) auto auto auto; }
+
+#jointArea { display: flex; flex-direction: column; gap: var(--gap); }
+#jointArea .joint-disclosure { flex: none; min-height: 0; }
+/* DOM order: feeds, bar, joint area, arm controls. */
+main { grid-template-rows: minmax(390px, 1fr) auto auto clamp(222px, 28.5vh, 330px); }
+main:has(#jointPanels:not([hidden])) { height: auto; grid-template-rows: 480px auto auto auto; }
+
+/* Compact arm controls: the motion pads stop stretching with the viewport, so the camera feeds get the room. */
+@media (min-width: 741px) {
+  main { grid-template-rows: minmax(390px, 1fr) auto auto auto; }
+  #panels { height: clamp(252px, 29vh, 292px); }
+  .panel { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding-top: 12px; padding-bottom: 12px; }
+  .panel header { padding-bottom: 8px; }
+  .pair b { font-size: 15px; }
+}
