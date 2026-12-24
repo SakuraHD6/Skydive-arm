@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Skydive Arms · Panda / Piper 浏览器仿真</title>
+  <meta name="description" content="Franka Panda 与 AgileX Piper 机械臂的浏览器端 MuJoCo 仿真：单臂与双臂、真实刚体接触、腕部相机。" />
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17263c; --muted: #53637b; --line: #dae1eb; --blue: #225de8; --wash: #eef4ff; --bg: #f2f5fa;
+      font: 15px/1.65 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased;
+    }
+    * { box-sizing: border-box; }
+    body, h1, h2, h3, p { margin: 0; }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px 64px; }
+    header { padding: 56px 0 30px; }
+    .badge { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: #1c63cf; background: #e6efff; border: 1px solid #d0e0ff; border-radius: 999px; padding: 4px 11px; }
+    h1 { margin: 16px 0 10px; font-size: clamp(28px, 4.2vw, 44px); line-height: 1.2; letter-spacing: -.02em; }
+    h1 span { color: #8d9ab0; font-weight: 400; }
+    .lead { max-width: 780px; font-size: 17px; color: var(--muted); }
+    h2 { margin: 44px 0 16px; font-size: 21px; letter-spacing: -.01em; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    .card { display: flex; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 1px 3px #1a35510d; transition: transform .15s, box-shadow .15s; }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px #1a35511a; text-decoration: none; }
+    .card img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: top; object-position: top; border-bottom: 1px solid var(--line); background: #e9eef5; }
+    .card div { padding: 14px 17px 16px; }
+    .card h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+    .tag { font-size: 11px; font-weight: 600; color: #1c63cf; background: var(--wash); border-radius: 5px; padding: 2px 7px; }
+    .card p { margin-top: 5px; font-size: 13.5px; color: var(--muted); }
+    ul { margin: 0; padding-left: 20px; color: var(--muted); }
+    li { margin: 5px 0; }
+    li b { color: var(--ink); font-weight: 600; }
+    code { font: 13px ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; background: #e9edf3; border-radius: 4px; padding: 1px 5px; }
+    .note { margin-top: 18px; padding: 13px 16px; border-left: 3px solid #f0b429; border-radius: 0 8px 8px 0; background: #fff8e6; font-size: 13.5px; color: #6b5620; }
+    footer { margin-top: 46px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="badge">浏览器端 MuJoCo · 无需安装</span>
+      <h1>Skydive Arms <span>/ Panda 与 Piper 机械臂仿真</span></h1>
+      <p class="lead">Franka Panda 与 AgileX Piper 机械臂的仿真控制台。物理、逆运动学与渲染全部在浏览器本地运行，
+        打开页面即可操作，不需要安装软件，也不连接任何真实硬件。</p>
+    </header>
+
+    <h2>选择一个仿真</h2>
+    <div class="grid">
+      <a class="card" href="real2sim_skydive_kit/franka_panda/web_wasm/">
+        <img src="docs/panda.png" alt="Franka Panda 单臂仿真界面" loading="lazy" />
+        <div><h3>Franka Panda <span class="tag">单臂</span></h3>
+          <p>五项操作任务：桌面取碗、叠碗分离、积木归位、饮料收纳、圆环套柱。支持主视角与腕部相机。</p></div>
+      </a>
+      <a class="card" href="real2sim_skydive_kit/franka_panda/web_wasm/dual/">
+        <img src="docs/panda-dual.png" alt="Franka Panda 双臂仿真界面" loading="lazy" />
+        <div><h3>Franka Panda <span class="tag">双臂</span></h3>
+          <p>双臂抬锅与积木堆叠。主视角加上左右两路腕部相机，左右臂可独立控制，也可同步运动。</p></div>
+      </a>
+      <a class="card" href="real2sim_skydive_kit/Piper/web_wasm/">
+        <img src="docs/piper.png" alt="Piper 单臂仿真界面" loading="lazy" />
+        <div><h3>AgileX Piper <span class="tag">单臂</span></h3>
+          <p>水果入篮：把三个水果放进篮子。六轴关节控制、末端六维增量与腕部相机。</p></div>
+      </a>
+      <a class="card" href="real2sim_skydive_kit/Piper/web_wasm/dual.html">
+        <img src="docs/piper-dual.png" alt="Piper 双臂仿真界面" loading="lazy" />
+        <div><h3>AgileX Piper <span class="tag">双臂</span></h3>
+          <p>每侧四个水果，两臂各自把水果放进中间的共享盒子。左右腕相机可切换深度视图。</p></div>
+      </a>
+    </div>
+
+    <h2>如何操作</h2>
+    <ul>
+      <li><b>末端六维增量</b>：按住 X / Y / Z 与 Rx / Ry / Rz 的加减按钮移动夹爪，可切换基座系或工具系，并调整步长。</li>
+      <li><b>夹爪</b>：拖动滑块或点击张开 / 闭合。抓取依靠真实的刚体接触与摩擦，没有吸附。</li>
+      <li><b>关节控制</b>：点击“关节角控制”旁的眼睛图标展开滑块，直接调节各关节角度。</li>
+      <li><b>视角</b>：拖动主视角旋转，滚轮缩放，双击复位。双臂页面的两路腕部相机可分别切换普通 / 深度视图。</li>
+      <li>每个页面右上角的下拉框可以在四个仿真之间切换。</li>
+    </ul>
+    <div class="note">这是仿真，不是实机控制界面。它使用简化碰撞代理，不包含完整的自碰撞与轨迹碰撞检查，
+      不能作为真实硬件的安全保证。</div>
+
+    <footer>
+      代码与许可证见 <a href="https://github.com/SakuraHD6/Skydive-arm">GitHub 仓库</a>。机械臂模型与第三方组件的版权归其各自所有者，
+      详见仓库中的 NOTICE.md。
+    </footer>
+  </div>
+</body>
+</html>

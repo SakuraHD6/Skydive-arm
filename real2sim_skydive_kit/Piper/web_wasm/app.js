@@ -39,7 +39,7 @@
   } else {
     $('robotSelect').value = 'piper'; $('sceneSelect').options[0].value = 'fruit'; $('sceneSelect').value = 'fruit';
     $('sceneSelect').onchange = () => run(() => sim.reset(), '重置水果场景');
-    $('robotSelect').onchange = () => { const r = $('robotSelect').value; location.assign(r === 'panda' ? '/' : r === 'panda_dual' ? '/panda-dual/' : r === 'piper' ? '/piper-wasm/single/' : '/piper-wasm/dual/?dual=1'); };
+    $('robotSelect').onchange = () => { const r = $('robotSelect').value; location.assign(r === 'panda' ? '../../franka_panda/web_wasm/' : r === 'panda_dual' ? '../../franka_panda/web_wasm/dual/' : r === 'piper' ? './' : './dual.html'); };
     $('wristLabel').textContent = '腕部相机';
     document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
       const steps = { fine: [10, 5], medium: [20, 10], large: [40, 20] };

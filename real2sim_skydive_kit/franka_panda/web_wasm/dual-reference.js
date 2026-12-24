@@ -6,7 +6,17 @@
   const sides = ['left', 'right'], names = { left: '左臂', right: '右臂' };
   const axes = ['X', 'Y', 'Z', 'Rx', 'Ry', 'Rz'];
   const icon = (name) => '<svg aria-hidden="true"><use href="#' + name + '"/></svg>';
-  const routes = { panda: '/', panda_dual: '/panda-dual/', piper: '/piper-wasm/single/', piper_dual: '/piper-wasm/dual/?dual=1' };
+  // Static hosting: destinations are relative to the current page. The two dual pages sit in different
+  // folders (franka_panda/web_wasm/dual/ and Piper/web_wasm/), so each resolves its own paths.
+  const isPiper = /\/Piper\/web_wasm\/dual\.html$/.test(location.pathname);
+  const base = isPiper ? '../../franka_panda/web_wasm/' : '../../../franka_panda/web_wasm/';
+  const piper = isPiper ? './' : '../../../Piper/web_wasm/';
+  const routes = {
+    panda: base,
+    panda_dual: base + 'dual/',
+    piper,
+    piper_dual: piper + 'dual.html',
+  };
 
   root.mountDualReference = function (adapter) {
     const { robot, maxGrip, scenes, title } = adapter;
