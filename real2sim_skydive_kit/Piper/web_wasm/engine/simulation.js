@@ -20,6 +20,6 @@ root.createPiperSimulation=function(mj,dual=false){
  function objectPosition(id){return physics.objectPosition(id);}
  function loop(){physics.live(document.hidden?0:4);refresh();requestAnimationFrame(loop);}
  refresh();requestAnimationFrame(loop);
- return{getState,setJoints,moveEE,checkEE:(side,delta,frame)=>{planEE(side,delta,frame);},moveTo,setGripper,reset,hold,selectArm(side){if(!sides.includes(side))throw new Error('未知机械臂');active=side;return state(side);},listScenes(){return[{id:dual?'fruit_dual':'fruit',title:dual?'双臂水果入篮':'水果入篮'}];},objectPosition,physics,view};
+ return{getState,view,setJoints,moveEE,checkEE:(side,delta,frame)=>{planEE(side,delta,frame);},moveTo,setGripper,reset,hold,selectArm(side){if(!sides.includes(side))throw new Error('未知机械臂');active=side;return state(side);},listScenes(){return[{id:dual?'fruit_dual':'fruit',title:dual?'双臂水果入篮':'水果入篮'}];},objectPosition,physics,view};
 };
 })(typeof window==='undefined'?globalThis:window);

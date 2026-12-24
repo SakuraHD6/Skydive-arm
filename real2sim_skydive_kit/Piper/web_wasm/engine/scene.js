@@ -36,10 +36,14 @@ root.PiperViewport=function(dual){
  const arms={},armSides=dual?['left','right']:['single'];for(const side of armSides)arms[side]=robot(scene);
  const props={...basketMeshes(scene,dual)};for(const f of dual?Tasks.dualLayout().fruits:Tasks.fruits){const mesh=fruitMesh(f);mesh.position.fromArray(f.pos);scene.add(mesh);props[f.id]=mesh;}
   const depthMaterial=new T.MeshDepthMaterial({depthPacking:T.BasicDepthPacking,side:T.DoubleSide});let depthEnabled={left:false,right:false};
- // Framing: the orbit is anchored on the arm/table region, and the distance is solved so the
- // table width fills the horizontal field of view (the reference dual view does the same with 3.17/aspect).
- const VIEW={dual:{yaw:-Math.PI,elev:.80,min:1.3,fit:1.5,center:[.22,0,.10]},single:{yaw:-1.57,elev:.62,min:1.25,fit:1.25,center:[.27,0,.10]}};
- const orbit=new T.PerspectiveCamera(33,1,.015,20),wrist=new T.PerspectiveCamera(84,1,.004,8),rightWrist=new T.PerspectiveCamera(84,1,.004,8);let focused=dual?'left':'single';let yaw=VIEW[dual?'dual':'single'].yaw,elev=VIEW[dual?'dual':'single'].elev,distance=1,center=v(VIEW[dual?'dual':'single'].center),swapped=false,dirty=true; function pose(node,state){node.position.fromArray(state.p);node.quaternion.copy(q(state.q));}
+ // Framing: the orbit is anchored on the arm/table region, and the distance is solved so the whole arm and the
+ // table fit the horizontal field of view. Values were measured with the page camera at the ready pose: both
+ // arms (base to elbow) and every fruit stay inside the frame for a ~2:1 main view.
+ //   yaw: the camera stands in front of the table (-X for the dual arms, which are separated along Y; -Y for the
+ //        single arm).  elev: upward tilt in radians.  fit/min: distance = max(min, fit / horizontal-FOV factor).
+ const VIEW={dual:{yaw:-Math.PI,elev:48*Math.PI/180,min:.5,fit:1.474,center:[.02,0,.18]},single:{yaw:-Math.PI/2,elev:36*Math.PI/180,min:.5,fit:1.662,center:[.24,0,.12]}};
+ const currentView=()=>VIEW[dual?'dual':'single'];
+ const orbit=new T.PerspectiveCamera(33,1,.015,20),wrist=new T.PerspectiveCamera(84,1,.004,8),rightWrist=new T.PerspectiveCamera(84,1,.004,8);let focused=dual?'left':'single';let yaw=currentView().yaw,elev=currentView().elev,distance=1,center=v(currentView().center),swapped=false,dirty=true; function pose(node,state){node.position.fromArray(state.p);node.quaternion.copy(q(state.q));}
  let wristModels={};
  function update(models){wristModels=models;for(const side of armSides){const model=models[side],groups=arms[side],base=side==='left'?[0,.45,0]:side==='right'?[0,-.45,0]:[0,0,0];K.names.forEach((name,i)=>{const state=model.links[i];pose(groups[name],state);});}dirty=true;renderer.shadowMap.needsUpdate=true;}
  // Reference wrist mount (skydive-in-robotics dual/view.js) adapted to Piper. Panda's hand X points away from
@@ -55,8 +59,10 @@ root.PiperViewport=function(dual){
   scene.overrideMaterial=null;
   if(!dirty&&!force)return;dirty=false;const W=main.clientWidth,H=main.clientHeight;if(!W||!H)return;
   const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(pixelBudget/(W*H))),w=Math.round(W*ratio),h=Math.round(H*ratio);renderer.setSize(w,h,false);
+  // The camera must share the canvas aspect ratio, otherwise the picture is stretched to fit it.
+  orbit.aspect=w/h;
   // Horizontal FOV grows with aspect, so the distance is solved from the table width (with a floor) rather than fixed.
-  const V=VIEW[dual?'dual':'single'],hfov=2*Math.atan(Math.tan(33*Math.PI/360)*orbit.aspect),orbitDistance=distance*Math.max(V.min,V.fit/(2*Math.tan(hfov/2)));
+  const V=currentView(),hfov=2*Math.atan(Math.tan(33*Math.PI/360)*orbit.aspect),orbitDistance=distance*Math.max(V.min,V.fit/(2*Math.tan(hfov/2)));
   orbit.position.set(Math.cos(elev)*Math.cos(yaw),Math.cos(elev)*Math.sin(yaw),Math.sin(elev)).multiplyScalar(orbitDistance).add(center);orbit.up.set(0,0,1);orbit.lookAt(center);orbit.updateProjectionMatrix();
   const camera=swapped&&!dual?wrist:orbit;
   const cameras=dual?[[wrist,'left',secondary],[rightWrist,'right',rightSecondary]]:[[wrist,focused,secondary]];
@@ -70,8 +76,9 @@ root.PiperViewport=function(dual){
   renderer.setViewport(0,0,w,h);renderer.render(scene,camera);
  }
  const resize=new ResizeObserver(()=>{dirty=true;});resize.observe(main.parentNode);resize.observe(secondary);if(dual&&rightSecondary)resize.observe(rightSecondary);
- const home=()=>{const V=VIEW[dual?'dual':'single'];yaw=V.yaw;elev=V.elev;distance=1;center=v(V.center);dirty=true;};
+ const home=()=>{const V=currentView();yaw=V.yaw;elev=V.elev;distance=1;center=v(V.center);dirty=true;};
  let drag=null;for(const canvas of dual?[main]:[main,secondary]){canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag.x)*.006;elev=Math.max(.03,Math.min(1.5,elev+(e.clientY-drag.y)*.006));drag={x:e.clientX,y:e.clientY};dirty=true;});canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(.4,Math.min(4,distance*Math.exp(e.deltaY*.001)));dirty=true;},{passive:false});canvas.addEventListener('dblclick',home);}
- return{update,draw,props,arms,scene,setArm(side){focused=side;dirty=true;},resetView:home,setDepth(side,enabled){if(side in depthEnabled)depthEnabled[side]=!!enabled;dirty=true;},setCameras(s){swapped=s;dirty=true;},grid(enabled){}};
+ // `orbit` (the main-view camera) is exposed read-only so tests can verify the picture is not stretched.
+ return{update,draw,props,arms,scene,orbit,setArm(side){focused=side;dirty=true;},resetView:home,setDepth(side,enabled){if(side in depthEnabled)depthEnabled[side]=!!enabled;dirty=true;},setCameras(s){swapped=s;dirty=true;},grid(enabled){}};
 };
 })(typeof window==='undefined'?globalThis:window);

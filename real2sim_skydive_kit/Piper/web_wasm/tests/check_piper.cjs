@@ -70,6 +70,22 @@ const {chromium}=require('playwright');
    if(dual)assert(result.other.gripperMm>65&&result.other.jointsDeg.every((v,i)=>Math.abs(v-result.otherBefore[i])<.5),'other arm moved');
    console.log('PASS actual apple grasp/lift/drop',dual,result);
    await page.screenshot({path:__dirname+(dual?'/dual-final.png':'/single-final.png')});
+   // The main view must not be stretched. Project each fruit's bounding sphere with the real main-view camera and
+   // compare its horizontal and vertical size in pixels; they are equal only if the camera aspect matches the canvas.
+   const shape=await page.evaluate(()=>{
+    const T=THREE,c=document.querySelector('#mainView'),cam=piper.view.orbit,W=c.clientWidth,H=c.clientHeight;
+    const isDual=!!piper.getState().left,fruits=isDual?PiperTasks.dualLayout().fruits:PiperTasks.fruits,pos=isDual?{left:[-0.17,.3,0],right:[-0.17,-.3,0]}:{single:[0,0,0]};
+    const px=p=>{const v=p.clone().project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H];};
+    const out=[];
+    for(const f of fruits){const side=isDual?(f.id.startsWith('R_')?'right':'left'):'single',b=pos[side],c0=new T.Vector3(b[0]+f.pos[0],b[1]+f.pos[1],f.pos[2]);
+     const dx=new T.Vector3(f.radius,0,0).applyQuaternion(cam.quaternion),dy=new T.Vector3(0,f.radius,0).applyQuaternion(cam.quaternion);
+     const a=px(c0.clone().sub(dx)),b2=px(c0.clone().add(dx)),e=px(c0.clone().sub(dy)),g=px(c0.clone().add(dy));
+     out.push({id:f.id,w:Math.hypot(b2[0]-a[0],b2[1]-a[1]),h:Math.hypot(g[0]-e[0],g[1]-e[1])});}
+    return{aspect:cam.aspect,canvas:W/H,fruits:out};
+   });
+   assert(Math.abs(shape.aspect-shape.canvas)<1e-3,`main camera aspect ${shape.aspect} != canvas ${shape.canvas}: picture is stretched`);
+   for(const f of shape.fruits)assert(Math.abs(f.w-f.h)/Math.max(f.w,f.h)<.02,`${f.id} is not round on screen: ${f.w.toFixed(1)} x ${f.h.toFixed(1)} px`);
+   console.log('PASS main view keeps proportions',shape.aspect.toFixed(3),shape.fruits.map(f=>`${f.id} ${f.w.toFixed(0)}x${f.h.toFixed(0)}`).join(', '));
   }
   assert.deepEqual(errors,[]);console.log('PASS browser no errors');
  }finally{await browser.close()}
