@@ -1,0 +1,159 @@
+<!doctype html>
+<!--
+MIT License
+
+Copyright (c) 2026 619lyz
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Third-party notices are in ../licenses/.
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Skydive · Piper 双臂仿真</title>
+<link rel="stylesheet" href="/dual-reference.css" />
+<link rel="stylesheet" href="/dual-extras.css" />
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="cube" viewBox="0 0 24 24">
+          <path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5" />
+        </symbol>
+        <symbol id="arrow" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+        <symbol id="shuffle" viewBox="0 0 24 24">
+          <path
+            d="M3 6h2q3 0 6.8 6t6 6H21m-3-3 3 3-3 3M3 18h2q2.2 0 4.2-3M14 9q2-3 4-3h3m-3-3 3 3-3 3"
+          />
+        </symbol>
+        <symbol id="reset-icon" viewBox="0 0 24 24">
+          <path d="M3.5 4.3v5.9h5.8M3.7 10a8.5 8.5 0 1 1 1 6" />
+        </symbol>
+        <symbol id="link" viewBox="0 0 24 24">
+          <path
+            d="M9 15l6-6m-4-2 2.75-2.75a4.3 4.3 0 0 1 6.1 6.1L17 13m-4 4-2.75 2.75a4.3 4.3 0 0 1-6.1-6.1L7 11"
+          />
+        </symbol>
+        <symbol id="video" viewBox="0 0 24 24">
+          <rect x="2" y="5" width="14" height="14" rx="2.5" />
+          <path d="m16 10 5.5-3v10L16 14z" />
+        </symbol>
+        <symbol id="hand" viewBox="0 0 24 24">
+          <path d="M12 2v5M6 7h12v4H6zM6 11l-2 3v6h3m11-9 2 3v6h-3" />
+        </symbol>
+        <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+        <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></symbol>
+      </defs>
+    </svg>
+    <main>
+      <section class="feeds" aria-label="双臂相机">
+        <div class="feed primary">
+          <canvas id="mainView" aria-label="主视角，拖动旋转、滚轮缩放、双击复位"></canvas>
+          <span class="badge"
+            ><svg><use href="#video" /></svg>主视角</span
+          >
+        </div>
+        <div class="feed left">
+          <canvas id="leftWrist" aria-label="左腕相机"></canvas>
+          <span class="badge"><b>L</b>左腕相机</span>
+        </div>
+        <div class="feed right">
+          <canvas id="rightWrist" aria-label="右腕相机"></canvas>
+          <span class="badge"><b>R</b>右腕相机</span>
+        </div>
+      </section>
+      <div id="bar">
+        <div class="scene-tools">
+          <div class="task">
+            <svg><use href="#cube" /></svg>
+            <select id="task" aria-label="选择 RoboTwin 任务">
+              
+            </select>
+            <svg><use href="#arrow" /></svg>
+          </div>
+          <button id="shuffleTask" class="square" title="随机布局" aria-label="随机布局">
+            <svg><use href="#shuffle" /></svg>
+          </button>
+          <button
+            id="reset"
+            class="square"
+            title="重置当前布局，双击主视角仅复位镜头"
+            aria-label="重置当前布局"
+          >
+            <svg><use href="#reset-icon" /></svg>
+          </button>
+        </div>
+        <div class="coordinates" role="group" aria-label="增量坐标系">
+          <button id="world" aria-pressed="true" title="世界系，两臂共用同一组固定方向">
+            世界系
+          </button>
+          <button id="tool" aria-pressed="false" title="工具系，各自沿当前夹爪轴运动">
+            工具系
+          </button>
+        </div>
+        <div class="step" id="translation" role="group" aria-label="平移步长">
+          <span>平移</span>
+          <label
+            ><input
+              id="mm"
+              type="text"
+              inputmode="decimal"
+              aria-label="自定义平移步长，毫米"
+              value="5"
+            />mm</label
+          >
+        </div>
+        <div class="step" id="rotation" role="group" aria-label="旋转步长">
+          <span>旋转</span>
+          <label
+            ><input
+              id="deg"
+              type="text"
+              inputmode="decimal"
+              aria-label="自定义旋转步长，度"
+              value="1"
+            />°</label
+          >
+        </div>
+        <button
+          id="sync"
+          aria-pressed="false"
+          title="开启后，操作任一侧会让两臂同时执行相同增量。Esc 取消同步"
+        >
+          <svg><use href="#link" /></svg>双臂同步
+        </button>
+      </div>
+      <section id="panels" aria-label="末端增量控制"></section>
+    </main>
+    <aside id="busy" role="status">正在加载双臂仿真…</aside>
+<div id="message" role="alert" hidden></div>
+<script src="vendor/three.min.js"></script>
+<script src="engine/tasks.js"></script>
+<script src="assets/piper-model.js"></script>
+<script src="engine/kinematics.js"></script>
+<script src="vendor/mujoco.js"></script>
+<script src="engine/physics.js"></script>
+<script src="engine/scene.js"></script>
+<script src="engine/simulation.js"></script>
+<script src="/dual-reference.js"></script>
+<script src="dual.js"></script>
+</body>
+</html>

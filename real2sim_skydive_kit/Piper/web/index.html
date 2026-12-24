@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skydive · Piper 机械臂仿真台</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top bar: robot switch | scene switch | step profile | utility -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" id="brandDot"></span>
+        <h1 id="pageTitle">Skydive-Arm · 控制台</h1>
+        <span class="mode-badge" id="modeBadge">SIM</span>
+      </div>
+      <div class="top-controls">
+        <div class="step-selector" id="robotSelector" role="group" aria-label="机器人切换">
+          <span class="mini-label">机器人</span>
+          <!-- robot chips injected by app.js -->
+        </div>
+        <div class="step-selector" id="sceneSelector" role="group" aria-label="场景切换">
+          <span class="mini-label">场景</span>
+          <!-- scene chips injected by app.js -->
+        </div>
+        <div class="step-selector" id="stepSelector" role="group" aria-label="步幅档位">
+          <span class="mini-label">步幅</span>
+          <!-- step chips injected by app.js -->
+        </div>
+        <span id="utilitySlot" class="utility-slot">
+          <!-- utility buttons injected by app.js -->
+        </span>
+      </div>
+    </header>
+
+    <!-- Onboard camera: RGB + depth -->
+    <section class="camera-grid">
+      <div class="cam-card">
+        <div class="cam-header">
+          <span class="cam-title" id="camTitleRgb">1. 相机 RGB</span>
+          <span class="cam-sub" id="camSubRgb">机载第一人称彩色视角</span>
+        </div>
+        <div class="cam-viewport">
+          <img id="imgHead" alt="机载相机 RGB 视角" />
+        </div>
+      </div>
+      <div class="cam-card">
+        <div class="cam-header">
+          <span class="cam-title" id="camTitleDepth">2. 相机深度</span>
+          <span class="cam-sub" id="camSubDepth">同视角深度（暖近 / 冷远）</span>
+        </div>
+        <div class="cam-viewport">
+          <img id="imgDepth" alt="机载相机深度视角" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Proprioception HUD: pose view(s) + top-down radar + gripper/hands + receipt -->
+    <section class="proprio-hud" id="proprioHud" aria-label="机器人可视化本体感知">
+      <div class="hud-card" id="hudFrontCard">
+        <div class="hud-head">
+          <span class="hud-title" id="hudFrontTitle">姿态 · 正面</span>
+          <span class="hud-badge" id="hudFrontBadge">—</span>
+        </div>
+        <div class="hud-svg-wrap pose-3d-wrap">
+          <img id="imgPoseFront" class="pose-3d-img" alt="3D 姿态" hidden />
+          <svg id="svgFrontPose" viewBox="0 0 210 150" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </div>
+      <div class="hud-card" id="hudSideCard">
+        <div class="hud-head">
+          <span class="hud-title" id="hudSideTitle">姿态 · 侧面</span>
+          <span class="hud-badge ok" id="hudSideBadge">—</span>
+        </div>
+        <div class="hud-svg-wrap pose-3d-wrap">
+          <img id="imgPoseSide" class="pose-3d-img" alt="3D 姿态" hidden />
+          <svg id="svgSidePose" viewBox="0 0 230 150" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </div>
+      <div class="hud-card" id="hudRadarCard">
+        <div class="hud-head">
+          <span class="hud-title" id="hudRadarTitle">俯视雷达 (X-Y)</span>
+          <span class="hud-badge ok" id="hudRadarBadge">—</span>
+        </div>
+        <div class="hud-svg-wrap">
+          <svg id="svgTopRadar" viewBox="0 0 220 150" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </div>
+      <div class="hud-card hud-tactile-card">
+        <div class="hud-head">
+          <span class="hud-title" id="hudHandsTitle">末端执行器 &amp; 动作回执</span>
+          <span class="hud-badge" id="hudHandsMeta">—</span>
+        </div>
+        <div class="tactile-body">
+          <div class="hands-pair" id="handsPair">
+            <!-- gripper bars / dexterous hands injected by app.js -->
+          </div>
+          <div class="receipt-bar info" id="hudReceiptBar">
+            <span class="receipt-tag" id="hudReceiptTag">回执</span>
+            <span class="receipt-text" id="hudReceiptText">等待控制指令...</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Telemetry bar -->
+    <section class="telemetry-bar">
+      <div class="tel-item">
+        <span class="tel-k">执行步数</span>
+        <span class="tel-v" id="valStepCount">0</span>
+      </div>
+      <div class="tel-item">
+        <span class="tel-k">任务进度</span>
+        <span class="tel-v" id="valTaskProgress">—</span>
+      </div>
+      <div class="tel-item">
+        <span class="tel-k" id="valHeightLabel">末端高度</span>
+        <span class="tel-v mono" id="valHeight">—</span>
+      </div>
+      <div class="tel-item">
+        <span class="tel-k" id="valGripperLabel">夹爪</span>
+        <span class="tel-v" id="valGrippers">—</span>
+      </div>
+      <div class="tel-item grow">
+        <span class="tel-k">最近动作</span>
+        <span class="tel-v" id="valLastAction">已就绪</span>
+        <span class="tel-warn" id="valWarning"></span>
+      </div>
+      <div class="rec-controls" id="recControls" hidden>
+        <span class="rec-status" id="recStatus" aria-live="polite">准备中</span>
+        <button id="videoBtn" type="button" data-action="video_stop" disabled>停止并保存</button>
+      </div>
+    </section>
+
+    <!-- Robot-specific control deck: panels injected by app.js -->
+    <main class="control-deck" id="controlDeck"></main>
+  </div>
+
+  <div class="busy-toast" id="busyToast">执行中...</div>
+  <div class="robot-toast" id="robotToast"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

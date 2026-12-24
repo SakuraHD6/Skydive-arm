@@ -1,0 +1,41 @@
+/* Piper dual: Piper's own physics, IK and limits, mounted in the shared reference UI. */
+mountDualReference({
+  robot: 'piper_dual',
+  title: 'Piper',
+  maxGrip: 70,
+  jointLimits: PiperKinematics.limits.map(([lo, hi]) => [lo * 180 / Math.PI, hi * 180 / Math.PI]),
+  setJoints: (sim, side, degrees) => sim.setJoints(side, degrees),
+  hideShuffle: true,
+  scenes: [{ id: 'fruit_dual', title: '双臂水果入盒' }],
+  async create() {
+    await PiperGeometryReady;
+    return createPiperSimulation(await loadPhysicsEngine(), true);
+  },
+  expose(sim) {
+    let side = 'left';
+    window.piper = Object.freeze({
+      getState: () => sim.getState(), setJoints: (q) => sim.setJoints(side, q),
+      moveEE: (d, f) => sim.moveEE(side, d, f), moveTo: (p) => sim.moveTo(side, p),
+      setGripper: (g) => sim.setGripper(side, g), reset: () => sim.reset(),
+      selectArm: (s) => { side = s; return sim.selectArm(s); }, physics: sim.physics, view: sim.view,
+    });
+  },
+  getState: (sim) => sim.getState(),
+  // Validate every requested arm before driving either one, like the reference step().
+  step(sim, commands) {
+    const plans = Object.entries(commands).map(([side, c]) => {
+      const gap = c.gripper ? sim.getState()[side].gripperMm + c.gripper : undefined;
+      if (gap !== undefined && (gap < -1e-6 || gap > 70.000001)) throw new RangeError('Piper 夹爪开度为 0 至 70 mm');
+      return { side, ee: c.ee && c.ee.some(Boolean) ? c.ee : null, frame: c.frame, gap };
+    });
+    for (const p of plans) if (p.ee) sim.checkEE(p.side, p.ee, p.frame);
+    for (const p of plans) {
+      if (p.ee) sim.moveEE(p.side, p.ee, p.frame);
+      if (p.gap !== undefined) sim.setGripper(p.side, Math.min(70, Math.max(0, p.gap)));
+    }
+  },
+  selectScene: (sim) => sim.reset(),
+  reset: (sim) => sim.reset(),
+  randomize: (sim) => sim.reset(),
+  setDepth: (sim, side, enabled) => sim.view.setDepth(side, enabled),
+});

@@ -1,0 +1,8 @@
+MuJoCo 3.16.0, Copyright Google DeepMind and contributors.
+Official single-thread JavaScript and WebAssembly release from https://registry.npmjs.org/@mujoco/mujoco/-/mujoco-3.16.0.tgz
+https://github.com/google-deepmind/mujoco/tree/3.16.0
+Changes to loader: converted ESM export to an offline script wrapper, replaced import.meta.url for classic scripts, embedded the unmodified WASM as gzip/base64.
+MuJoCo and JS bindings are distributed under Apache License 2.0. See mujoco-LICENSE.txt.
+
+Additional notices from the official MuJoCo 3.16.0 release are provided in
+mujoco-THIRD_PARTY_NOTICES.txt. The upstream list also covers desktop-only components.
