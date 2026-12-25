@@ -10,9 +10,10 @@ function geometry(data){const g=new T.BufferGeometry(),dataBytes=bytes();g.setAt
 function robot(scene,base){const groups={};for(const name of K.names){const body=M.bodies[name],group=new T.Group();group.name=name;for(const g of body.geoms){if(!g.mesh || g.collision)continue;const mat=new T.MeshStandardMaterial({color:new T.Color().setRGB(...g.color.slice(0,3),T.SRGBColorSpace),roughness:.38,metalness:.08});const mesh=makeMesh(geometry(root.PiperGeometry[g.mesh]),mat);mesh.position.fromArray(g.pos);mesh.quaternion.copy(q(g.quat));group.add(mesh);}scene.add(group);groups[name]=group;}return groups;}
 function woodTexture(){const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');ctx.fillStyle='#c7a276';ctx.fillRect(0,0,256,256);for(let i=0;i<350;i++){ctx.strokeStyle=`rgba(94,56,27,${Math.random()*.1})`;ctx.beginPath();ctx.moveTo(0,Math.random()*256);ctx.bezierCurveTo(80,Math.random()*256,150,Math.random()*256,256,Math.random()*256);ctx.stroke();}const texture=new T.CanvasTexture(c);texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(2,2);return texture;}
 function buildTable(scene,dual){
- const t=Tasks.table,L=dual?Tasks.dualLayout():null,x=dual?L.table.pos[0]:t.pos[0],w=dual?L.table.size[0]:t.size[0],d=dual?L.table.size[1]:t.size[1];
- const map = !dual && root.WOOD ? new T.TextureLoader().load(root.WOOD) : woodTexture();
- if (!dual && root.WOOD) {
+ const L = dual ? Tasks.dualLayout() : null;
+ const t = dual ? L.table : Tasks.table, x = t.pos[0], [w,d] = t.size;
+ const map = root.WOOD ? new T.TextureLoader().load(root.WOOD) : woodTexture();
+ if (root.WOOD) {
    map.colorSpace = T.SRGBColorSpace;
    map.anisotropy = 8;
  }
@@ -25,7 +26,7 @@ function buildTable(scene,dual){
   const leg=makeMesh(new T.BoxGeometry(.072,.068,.645),dark);leg.position.set(x+lx,ly,-.3975);scene.add(leg);
   const trim=makeMesh(new T.BoxGeometry(.037,.07,.639),steel);trim.position.set(x+lx,ly,-.3975);scene.add(trim);
  }
- const floor=makeMesh(new T.PlaneGeometry(12,12),new T.MeshStandardMaterial({color:dual ? 0xb7c4d3 : 0xc6d4e4,roughness:.9}));floor.position.z=-.72;floor.castShadow=false;scene.add(floor);
+ const floor=makeMesh(new T.PlaneGeometry(12,12),new T.MeshStandardMaterial({color:0xc6d4e4,roughness:.9}));floor.position.z=-.72;floor.castShadow=false;scene.add(floor);
  for(const base of dual?[L.bases.left,L.bases.right]:[[0,0,0]]){
   const y=base[1],bx=base[0]+.005,mount=makeMesh(new T.BoxGeometry(.18,.17,.008),dark);mount.position.set(bx,y,.004);scene.add(mount);
   for(const sx of[-1,1])for(const sy of[-1,1]){const bolt=makeMesh(new T.CylinderGeometry(.005,.005,.003,16),steel);bolt.position.set(bx+sx*.065,y+sy*.065,.009);scene.add(bolt);}
@@ -40,16 +41,12 @@ root.PiperViewport=function(dual){
  const scene = new T.Scene();
  scene.background = new T.Color(0xd3e0eb);
  scene.environment = studio(renderer);
- scene.add(new T.HemisphereLight(0xffffff, dual ? 0x7d8792 : 0xd3e1f5, dual ? 1 : 1.92));
- const sun = new T.DirectionalLight(dual ? 0xfff7e8 : 0xfff8ed, dual ? 1.25 : 1.94);
- if (dual) {
-   sun.position.set(-.3, -.4, 1.5);
- } else {
-   sun.position.set(.65, -.55, 1.5);
-   const fill = new T.DirectionalLight(0xf2f6ff, 1.32);
-   fill.position.set(-1, .9, .7);
-   scene.add(fill);
- }
+ scene.add(new T.HemisphereLight(0xffffff, 0xd3e1f5, 1.92));
+ const sun = new T.DirectionalLight(0xfff8ed, 1.94);
+ sun.position.set(.65, -.55, 1.5);
+ const fill = new T.DirectionalLight(0xf2f6ff, 1.32);
+ fill.position.set(-1, .9, .7);
+ scene.add(fill);
  sun.castShadow = true;
  sun.shadow.mapSize.set(shadowSize,shadowSize);
  Object.assign(sun.shadow.camera,{left:-1,right:1,bottom:-1,top:1,near:.1,far:4});
@@ -58,10 +55,10 @@ root.PiperViewport=function(dual){
  const arms={},armSides=dual?['left','right']:['single'];for(const side of armSides)arms[side]=robot(scene);
  const props={...basketMeshes(scene,dual)};for(const f of dual?Tasks.dualLayout().fruits:Tasks.fruits){const mesh=fruitMesh(f);mesh.position.fromArray(f.pos);scene.add(mesh);props[f.id]=mesh;}
   const depthMaterial=new T.MeshDepthMaterial({depthPacking:T.BasicDepthPacking,side:T.DoubleSide});let depthEnabled={left:false,right:false};
- // Fit the work area horizontally. The minimum distance also keeps the elbow in
- // frame on wide screens. The oblique single view separates the jaws and basket.
+ // Keep the elbows in frame on wide screens. The offset rear view leaves
+ // the left arm on the left and clears the two rows of fruit at rest.
  const VIEW = {
-   dual: {yaw:-Math.PI, elev:48*Math.PI/180, min:.5, fit:1.474, center:[.02,0,.18]},
+   dual: {yaw:-149*Math.PI/180, elev:40*Math.PI/180, min:1.63, fit:1.40, center:[.01,0,.098]},
    single: {yaw:-54*Math.PI/180, elev:32*Math.PI/180, min:1.26, fit:1.24, center:[.22,.03,.17]},
  };
  const currentView=()=>VIEW[dual?'dual':'single'];
@@ -71,10 +68,8 @@ root.PiperViewport=function(dual){
  // Reference wrist mount (skydive-in-robotics dual/view.js) adapted to Piper. Panda's hand X points away from
  // the base, Piper's link6 X points back toward it, so X is negated: camera sits behind the jaws (base side) and
  // image-up is "forward", like the reference. Piper fingertips are ~0.135 m ahead of link6, hence the larger offsets.
- // The single mount sits farther back to keep both fingertips and all three fruits visible at rest.
- const WRIST_CAM = window.PIPER_WRIST_CAM || (dual
-   ? {back:.09, up:.10, look:.28}
-   : {back:.115, up:.015, look:.45});
+ // The same mount keeps both fingertips and each arm's fruit in view at rest.
+ const WRIST_CAM = window.PIPER_WRIST_CAM || {back:.115, up:.015, look:.45};
  function wristPose(camera,side){const model=wristModels[side];if(!model)return;
   const hand=model.hand,rotation=q(hand.q),point=(x,z)=>new T.Vector3(x,0,z).applyQuaternion(rotation).add(v(hand.p));
   camera.position.copy(point(WRIST_CAM.back,WRIST_CAM.up));camera.up.copy(new T.Vector3(-1,0,0).applyQuaternion(rotation));camera.lookAt(point(0,WRIST_CAM.look));}

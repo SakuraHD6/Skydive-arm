@@ -28,7 +28,8 @@
     workspace: [[0.08,0.46],[-0.3,0.3],[0.025,0.42]],
     dual: {
       baseSpacing: .60, edge: .17,
-      table: {"pos":[0.29,0,-0.015],"size":[0.76,1.3,0.03]},
+      // Both plates sit on the tabletop, with the same 35 mm rear margin as the single arm.
+      table: { pos: [.09, 0, -.015], size: [.76, 1.20, .03] },
       basket: sharedTray(),
       // Left base coordinates. Mirror the Y component for the right arm.
       fruits: [

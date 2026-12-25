@@ -23,13 +23,12 @@
   </svg>
   <select id="sceneSelect" aria-label="选择场景"><option value="fruit">水果入篮</option></select>
   <main class="studio">
-    <section class="task-row" aria-label="任务与进度">
+    <section class="task-row" aria-label="任务说明">
       <div class="scene-selector">
         <strong class="scene-choice" data-icon="target">水果入篮</strong>
       </div>
       <p id="instruction">将三个水果放入收纳篮</p>
-      <span class="task-complete" id="successBadge" hidden>已完成</span>
-      <div class="metric" aria-live="polite">入篮进度 <span id="meter" aria-hidden="true"></span><b id="taskProgress"></b></div>
+      <span class="task-complete" id="successBadge" role="status" hidden>已完成</span>
     </section>
     <section class="feeds" aria-label="画面和状态">
       <div class="feed primary" id="viewport">
@@ -86,13 +85,13 @@
   <script>ArmStudio.header('piper', document.getElementById('sceneSelect'));</script>
   <script src="vendor/three.min.js"></script>
   <script src="assets/wood.js"></script>
-  <script src="engine/tasks.js?v=6314bcd8d5"></script>
+  <script src="engine/tasks.js?v=2655c624a0"></script>
   <script src="assets/piper-model.js"></script>
   <script src="engine/kinematics.js?v=bdc3b537ce"></script>
   <script src="vendor/mujoco.js"></script>
   <script src="engine/physics.js?v=2bb7a01efd"></script>
-  <script src="engine/scene.js?v=ee1641ceec"></script>
+  <script src="engine/scene.js?v=30895c61f0"></script>
   <script src="engine/simulation.js?v=e37d847ba9"></script>
-  <script src="app.js?v=6d8167d738"></script>
+  <script src="app.js?v=595c8f2b8b"></script>
 </body>
 </html>

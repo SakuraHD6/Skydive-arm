@@ -13,8 +13,10 @@ const {chromium}=require('playwright');
    const url=process.env.PIPER_DUAL_URL && dual ? process.env.PIPER_DUAL_URL : base;
    await page.goto(`${url}${url.includes('?')?'':dual?'?dual=1':''}`);
    await page.waitForFunction(()=>!!window.piper,null,{timeout:60000});
+   assert.equal(await page.locator('.task-row .metric, #meter, #taskProgress').count(),0);
+   assert.equal(await page.locator('#successBadge').isHidden(),true);
    assert.deepEqual(await page.evaluate(()=>PiperKinematics.limits.map(l=>l.map(x=>Math.round(x*180/Math.PI*100)/100))),[[-150,150],[0,179.91],[-154.53,0],[-104.97,104.97],[-69.9,69.9],[-179.91,179.91]]);
-   const fingerCheck=await page.evaluate(()=>{const K=PiperKinematics,f=piper.physics.readArm(location.search?'left':'single').model,h=f.hand,local=(pose)=>K.rotate(K.conj(h.q),pose.p.map((v,i)=>v-h.p[i]));return{left:local(f.left),right:local(f.right),types:[PiperModel.bodies.link7.joints[0].type,PiperModel.bodies.link8.joints[0].type]}});
+   const fingerCheck=await page.evaluate(()=>{const K=PiperKinematics,f=piper.physics.readArm(piper.getState().left?'left':'single').model,h=f.hand,local=(pose)=>K.rotate(K.conj(h.q),pose.p.map((v,i)=>v-h.p[i]));return{left:local(f.left),right:local(f.right),types:[PiperModel.bodies.link7.joints[0].type,PiperModel.bodies.link8.joints[0].type]}});
    assert.deepEqual(fingerCheck.types,['slide','slide']);
    assert(Math.abs(fingerCheck.left[1]+.035)<1e-6,'left finger must translate along local -Y');
    assert(Math.abs(fingerCheck.right[1]-.035)<1e-6,'right finger must translate along local +Y');
@@ -53,6 +55,11 @@ const {chromium}=require('playwright');
     await page.evaluate(()=>{if(window.piper.getState().left)piper.selectArm('left');piper.reset();});
     const bases=await page.evaluate(()=>['left','right'].map(s=>piper.physics.readArm(s).model.base.p));
     assert(bases.every(p=>Math.abs(p[0]+.17)<1e-8&&Math.abs(p[2])<1e-8),'arms are not fixed at the rear workbench edge');
+    const table=await page.evaluate(()=>PiperTasks.dualLayout().table);
+    for (const [x,y] of bases) {
+     assert(Math.abs(x+.005-table.pos[0])+.09<=table.size[0]/2,'mount overhangs the table');
+     assert(Math.abs(y-table.pos[1])+.085<=table.size[1]/2,'mount overhangs the table');
+    }
    }
    await page.evaluate(()=>piper.reset());
    const result=await page.evaluate(()=>{
@@ -74,10 +81,10 @@ const {chromium}=require('playwright');
    // compare its horizontal and vertical size in pixels; they are equal only if the camera aspect matches the canvas.
    const shape=await page.evaluate(()=>{
     const T=THREE,c=document.querySelector('#mainView'),cam=piper.view.orbit,W=c.clientWidth,H=c.clientHeight;
-    const isDual=!!piper.getState().left,fruits=isDual?PiperTasks.dualLayout().fruits:PiperTasks.fruits,pos=isDual?{left:[-0.17,.3,0],right:[-0.17,-.3,0]}:{single:[0,0,0]};
+    const fruits=piper.getState().left?PiperTasks.dualLayout().fruits:PiperTasks.fruits;
     const px=p=>{const v=p.clone().project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H];};
     const out=[];
-    for(const f of fruits){const side=isDual?(f.id.startsWith('R_')?'right':'left'):'single',b=pos[side],c0=new T.Vector3(b[0]+f.pos[0],b[1]+f.pos[1],f.pos[2]);
+    for(const f of fruits){const c0=new T.Vector3(...piper.physics.objectPosition(f.id));
      const dx=new T.Vector3(f.radius,0,0).applyQuaternion(cam.quaternion),dy=new T.Vector3(0,f.radius,0).applyQuaternion(cam.quaternion);
      const a=px(c0.clone().sub(dx)),b2=px(c0.clone().add(dx)),e=px(c0.clone().sub(dy)),g=px(c0.clone().add(dy));
      out.push({id:f.id,w:Math.hypot(b2[0]-a[0],b2[1]-a[1]),h:Math.hypot(g[0]-e[0],g[1]-e[1])});}

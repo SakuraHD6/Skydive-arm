@@ -29,7 +29,7 @@
     });
     $('gripperWidth').textContent = s.gripperMm.toFixed(1) + ' mm';
     if (document.activeElement !== $('gripperRange')) $('gripperRange').value = s.gripperMm;
-    ArmStudio.progress(s.task);
+    $('successBadge').hidden = !s.task.success;
   }
   $('sceneSelect').onchange = () => run(() => sim.reset(), '重置场景');
   for (const key of ['mm', 'deg']) {

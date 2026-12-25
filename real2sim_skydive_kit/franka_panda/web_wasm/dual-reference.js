@@ -15,9 +15,8 @@
     main.querySelector('.scene-tools .task').remove();
     const tools = main.querySelector('.scene-tools');
     main.insertAdjacentHTML('afterbegin',
-      '<section class="task-row" aria-label="任务与进度"><h2 class="scene-choice">' + ArmStudio.icon('target') + '<span id="taskTitle"></span></h2>' +
-      '<p id="instruction"></p><span class="task-complete" id="successBadge" hidden>已完成</span>' +
-      (robot === 'piper_dual' ? '<div class="metric" aria-live="polite">入盒进度 <span id="meter" aria-hidden="true"></span><b id="taskProgress"></b></div>' : '') + '</section>');
+      '<section class="task-row" aria-label="任务说明"><h2 class="scene-choice">' + ArmStudio.icon('target') + '<span id="taskTitle"></span></h2>' +
+      '<p id="instruction"></p><span class="task-complete" id="successBadge" role="status" hidden>已完成</span></section>');
     main.querySelector('.task-row').append(tools);
     $('reset').hidden = true;
     $('task').setAttribute('aria-label','选择场景');
@@ -229,7 +228,7 @@
       const instruction = state.instruction || state.task?.instruction || '';
       if ($('taskTitle').textContent !== title) $('taskTitle').textContent = title;
       if ($('instruction').textContent !== instruction) $('instruction').textContent = instruction;
-      ArmStudio.progress(state.task);
+      if (robot === 'piper_dual') $('successBadge').hidden = !state.task?.success;
       for (const side of sides) {
         const { gripperMm: width, tcp } = state[side], { slider, out, sliding } = indicators[side];
         // Both adapters expose millimetres and xyzw in the world frame for this display.
