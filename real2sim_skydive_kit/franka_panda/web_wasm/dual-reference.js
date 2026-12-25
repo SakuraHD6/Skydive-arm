@@ -6,49 +6,44 @@
   const sides = ['left', 'right'], names = { left: '左臂', right: '右臂' };
   const axes = ['X', 'Y', 'Z', 'Rx', 'Ry', 'Rz'];
   const icon = (name) => '<svg aria-hidden="true"><use href="#' + name + '"/></svg>';
-  // Static hosting: destinations are relative to the current page. The two dual pages sit in different
-  // folders (franka_panda/web_wasm/dual/ and Piper/web_wasm/), so each resolves its own paths.
-  const isPiper = /\/Piper\/web_wasm\/dual\.html$/.test(location.pathname);
-  const base = isPiper ? '../../franka_panda/web_wasm/' : '../../../franka_panda/web_wasm/';
-  const piper = isPiper ? './' : '../../../Piper/web_wasm/';
-  const routes = {
-    panda: base,
-    panda_dual: base + 'dual/',
-    piper,
-    piper_dual: piper + 'dual.html',
-  };
-
   root.mountDualReference = function (adapter) {
-    const { robot, maxGrip, scenes, title } = adapter;
+    const { robot, maxGrip, scenes } = adapter;
     let api, linked = false, frame = 'world', timer;
     const main = document.querySelector('main');
-    // Fixed top bar shared with the single-arm consoles: brand, robot switch, focus mode and reset.
-    document.body.insertAdjacentHTML('afterbegin',
-      '<header class="topbar"><div class="brand"><span class="brand-mark">' + icon('cube') + '</span>' +
-      '<h1>Skydive <span>/</span> ' + title + ' <span>双臂</span> 仿真台</h1>' +
-      '<span class="mode-badge">SIM · 浏览器 MuJoCo Wasm</span></div>' +
-      '<div class="workspace"><select id="robotSelect" aria-label="选择机械臂">' +
-      '<option value="panda">Franka Panda · 单臂</option><option value="panda_dual">Franka Panda · 双臂</option>' +
-      '<option value="piper">Piper · 单臂</option><option value="piper_dual">Piper · 双臂</option></select>' +
-      '<button type="button" class="nav-btn" id="btnFocus" aria-pressed="false">简约模式</button>' +
-      '<button type="button" class="nav-btn danger" id="btnReset">' + icon('reset-icon') + '重置场景</button></div></header>');
-    $('robotSelect').value = robot;
-    $('robotSelect').onchange = () => location.assign(routes[$('robotSelect').value]);
-    $('btnFocus').onclick = () => { const on = document.body.classList.toggle('focus-mode'); pressed($('btnFocus'), on); };
+    main.classList.add('studio');
+    ArmStudio.header(robot, $('task'));
+    main.querySelector('.scene-tools .task').remove();
+    const tools = main.querySelector('.scene-tools');
+    main.insertAdjacentHTML('afterbegin',
+      '<section class="task-row" aria-label="任务与进度"><h2 class="scene-choice">' + ArmStudio.icon('target') + '<span id="taskTitle"></span></h2>' +
+      '<p id="instruction"></p><span class="task-complete" id="successBadge" hidden>已完成</span>' +
+      (robot === 'piper_dual' ? '<div class="metric" aria-live="polite">入盒进度 <span id="meter" aria-hidden="true"></span><b id="taskProgress"></b></div>' : '') + '</section>');
+    main.querySelector('.task-row').append(tools);
+    $('reset').hidden = true;
+    $('task').setAttribute('aria-label','选择场景');
+    function focus(enabled) {
+      stop();
+      document.body.classList.toggle('focus-mode', enabled);
+      ArmStudio.toggleLabel($('btnFocus'), enabled);
+    }
+    $('btnFocus').onclick = () => focus(!document.body.classList.contains('focus-mode'));
     $('btnReset').onclick = () => change(() => adapter.reset(api));
-    const eyeIcons = '<svg class="eye-on" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>' +
-      '<svg class="eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 6.1A10.7 10.7 0 0 1 12 6c6 0 9.5 6 9.5 6a16 16 0 0 1-3.1 3.6M6.2 6.2C3.6 8 2.5 12 2.5 12s3.5 6 9.5 6a9.7 9.7 0 0 0 4-.8M10 10a2.8 2.8 0 0 0 4 4"/></svg>';
-    main.insertAdjacentHTML('beforeend',
-      '<section class="joint-area" id="jointArea"><div class="joint-disclosure" id="jointDisclosure"><h2>关节角控制 <button type="button" class="joint-eye" id="jointEye" aria-expanded="false" aria-controls="jointPanels" aria-label="展开关节角控制" title="展开关节角控制">' + eyeIcons + '</button></h2><span class="joint-state" id="jointState">已收起</span></div>' +
-      '<div class="joint-panels" id="jointPanels" hidden></div></section>');
-    main.insertBefore($('jointArea'), $('panels'));
+    const primary = main.querySelector('.primary');
+    primary.insertAdjacentHTML('beforeend', '<div class="viewport-toolbar">' +
+      '<button class="icon-btn" id="btnRecenter" title="恢复默认视角" aria-label="恢复默认视角">' + ArmStudio.icon('target') + '</button>' +
+      '<button class="icon-btn" id="btnFullscreen" title="全屏查看" aria-label="全屏查看">' + ArmStudio.icon('fit') + '</button></div>');
+    $('btnRecenter').onclick = () => adapter.resetView(api);
+    $('btnFullscreen').onclick = async () => {
+      try { if (document.fullscreenElement) await document.exitFullscreen(); else await primary.requestFullscreen(); }
+      catch (error) { warn(error); }
+    };
+    $('bar').insertAdjacentHTML('beforeend', '<button type="button" id="jointEye" aria-expanded="false" aria-controls="jointPanels" aria-label="展开关节角控制">' + ArmStudio.icon('sliders') + '关节角' + ArmStudio.icon('chevron') + '</button>');
+    $('bar').insertAdjacentHTML('afterend', '<section class="joint-panels" id="jointPanels" aria-label="关节角控制" hidden></section>');
     $('jointEye').onclick = () => {
       const open = $('jointPanels').hidden;
       $('jointPanels').hidden = !open;
       $('jointEye').setAttribute('aria-expanded', String(open));
       $('jointEye').setAttribute('aria-label', open ? '收起关节角控制' : '展开关节角控制');
-      $('jointEye').title = open ? '收起关节角控制' : '展开关节角控制';
-      $('jointState').textContent = open ? '已展开' : '已收起';
     };
     const jointRows = [];
     for (const side of sides) {
@@ -78,7 +73,7 @@
     for (const side of sides) {
       document.querySelector('.feed.' + side).insertAdjacentHTML('beforeend',
         `<div class="camera-mode" role="group" aria-label="${side === 'left' ? '左' : '右'}腕图像类型">` +
-        `<button type="button" data-camera-side="${side}" data-camera-mode="rgb" aria-pressed="true">普通</button>` +
+        `<button type="button" data-camera-side="${side}" data-camera-mode="rgb" aria-pressed="true">彩色</button>` +
         `<button type="button" data-camera-side="${side}" data-camera-mode="depth" aria-pressed="false">深度</button></div>`);
     }
     document.querySelectorAll('[data-camera-mode]').forEach((b) => b.onclick = () => {
@@ -182,6 +177,7 @@
       el.setAttribute('aria-label', aria); parent.append(el); bind(el, part);
     }
     const indicators = {};
+    const readouts = { left: [], right: [] };
     for (const side of sides) {
       const name = names[side], panel = document.createElement('section');
       panel.className = 'panel ' + side;
@@ -207,7 +203,9 @@
         axesRow.setAttribute('aria-label', row ? '旋转' : '平移');
         for (let i = 3 * row; i < 3 * row + 3; i++) {
           const pair = document.createElement('div'), label = document.createElement('b');
-          pair.className = 'pair'; label.textContent = axes[i];
+          pair.className = 'pair';
+          label.innerHTML = '<span>' + axes[i] + '</span><output title="世界坐标系 · ' + (row ? '角度 (°)' : '位置 (mm)') + '"></output>';
+          readouts[side].push(label.querySelector('output'));
           for (const value of [-1, 1]) {
             const code = axes[i] + (value < 0 ? '-' : '+');
             if (value === 1) pair.append(label);
@@ -227,9 +225,21 @@
         if (document.activeElement !== row.slider) row.slider.value = value;
       }
       $('task').value = state.sceneId;
-      $('task').title = state.instruction || '';
+      const title = scenes.find(s => s.id === state.sceneId)?.title || '';
+      const instruction = state.instruction || state.task?.instruction || '';
+      if ($('taskTitle').textContent !== title) $('taskTitle').textContent = title;
+      if ($('instruction').textContent !== instruction) $('instruction').textContent = instruction;
+      ArmStudio.progress(state.task);
       for (const side of sides) {
-        const width = state[side].gripperMm, { slider, out, sliding } = indicators[side];
+        const { gripperMm: width, tcp } = state[side], { slider, out, sliding } = indicators[side];
+        // Both adapters expose millimetres and xyzw in the world frame for this display.
+        const rotation = new THREE.Euler().setFromQuaternion(new THREE.Quaternion(...tcp.quaternion), 'ZYX');
+        const values = [...tcp.positionMm, ...[rotation.x, rotation.y, rotation.z].map(a => a * 180 / Math.PI)];
+        readouts[side].forEach((el, i) => {
+          const value = Math.abs(values[i]) < 0.05 ? 0 : values[i];
+          const label = value.toFixed(1) + (i < 3 ? ' mm' : '°');
+          if (el.value !== label) el.value = label;
+        });
         if (!sliding()) { slider.value = width; slider.style.setProperty('--fill', width / maxGrip * 100 + '%'); }
         if (out.value !== width.toFixed(1)) out.value = width.toFixed(1);
       }
@@ -241,7 +251,7 @@
       stop(); frame = key;
       for (const k of ['world', 'tool']) pressed($(k), k === key);
     };
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sync(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { sync(false); if (document.body.classList.contains('focus-mode')) focus(false); } });
     $('task').onchange = () => change(() => adapter.selectScene(api, $('task').value));
     $('reset').onclick = () => change(() => adapter.reset(api));
     $('shuffleTask').onclick = () => change(() => adapter.randomize(api));
@@ -256,6 +266,7 @@
       adapter.expose?.(api);
       render(adapter.getState(api));
       $('busy').hidden = true;
+      document.body.classList.add('ready');
       main.inert = false;
     })().catch(fatal);
   };

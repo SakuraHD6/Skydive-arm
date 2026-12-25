@@ -2,13 +2,52 @@
 (function(root){
 'use strict';
 const K=root.PiperKinematics,T=root.PiperTasks;
-root.createPiperSimulation=function(mj,dual=false){
+root.createPiperSimulation=function(mj,dual=false,onState=()=>{}){
  const physics=root.buildPiperPhysics(mj,dual),view=root.PiperViewport(dual),sides=dual?['left','right']:['single'];let active=dual?'left':'single',count=0;
- const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
- function state(side){const s=physics.readArm(side),task=taskState(side);return{jointsDeg:s.joints.map(v=>v*180/Math.PI),jointLimitsDeg:K.limits.map(l=>l.map(v=>v*180/Math.PI)),tcp:s.tcp,gripperMm:s.width,sceneId:dual?'fruit_dual':'fruit',task};}
- // Dual: one shared box, each arm owns the fruits on its side (L_/R_ prefix). Single: original three fruits.
- function taskState(side){const prefix=dual?(side==='left'?'L_':'R_'):'',b=physics.objectPosition('basket'),spec=dual?T.dualLayout().basket:T.basket,hx=spec.floor[0]-.011,hy=spec.floor[1]-.011,fruits=dual?T.dual.fruits:T.fruits,items=fruits.map(f=>({id:f.id,pos:physics.objectPosition(prefix+f.id)})),inside=items.filter(({pos})=>pos&&Math.abs(pos[0]-b[0])<hx&&Math.abs(pos[1]-b[1])<hy&&pos[2]>0&&pos[2]<.076).length;return{inBasket:inside,total:fruits.length,success:inside===fruits.length,instruction:dual?'两臂把各自一侧的水果放进中间的盒子':'将三个水果放入篮子'};}
- function refresh(){view.update(Object.fromEntries(sides.map(s=>[s,physics.readArm(s).model])));physics.paint(view.props);view.draw();}
+ const tray = dual ? T.dual.basket : T.basket;
+ const fruits = dual ? T.dual.fruits : T.fruits;
+ const [wallX,,wallZ,thickX,,halfZ] = tray.walls[0];
+ const [,wallY,,,thickY] = tray.walls[2];
+ const instruction = dual ? '将两侧的水果放入中间的收纳盒' : '将三个水果放入收纳篮';
+ const layout = dual ? T.dualLayout() : null;
+ let reported = '';
+ function progress(n, total) { return { inBasket: n, total, success: n === total, instruction }; }
+ function taskState(side) {
+   const prefix = dual ? (side === 'left' ? 'L_' : 'R_') : '';
+   const [bx, by, bz] = tray.pos;
+   const inside = fruits.filter(fruit => {
+     const pos = physics.objectPosition(prefix + fruit.id);
+     if (!pos) return false;
+     const [x, y, z] = pos;
+     // Check the inner faces and rim of the very same shape used for contact and rendering.
+     return Math.abs(x - bx) < wallX - thickX && Math.abs(y - by) < wallY - thickY &&
+       z > bz + 2 * tray.floor[2] && z < bz + wallZ + halfZ;
+   });
+   return progress(inside.length, fruits.length);
+ }
+ function state(side) {
+   const s = physics.readArm(side);
+   // Keep the original base-frame p/q API for IK. The console displays the shared world frame.
+   const tcp = s.tcp;
+   if (dual) {
+     const [w,x,y,z] = tcp.q;
+     tcp.positionMm = tcp.p.map((v,i) => (v + layout.bases[side][i]) * 1000);
+     tcp.quaternion = [x,y,z,w];
+   }
+   return { jointsDeg: s.joints.map(v=>v*180/Math.PI), jointLimitsDeg: K.limits.map(l=>l.map(v=>v*180/Math.PI)),
+     tcp, gripperMm: s.width, sceneId: dual ? 'fruit_dual' : 'fruit', task: taskState(side) };
+ }
+ function refresh() {
+   view.update(Object.fromEntries(sides.map(s=>[s,physics.readArm(s).model])));
+   physics.paint(view.props);
+   view.draw();
+   const snapshot = getState();
+   const key = sides.map(side => {
+     const arm = dual ? snapshot[side] : snapshot;
+     return [arm.task.inBasket, arm.gripperMm.toFixed(1), ...arm.jointsDeg.map(q=>q.toFixed(2))].join(',');
+   }).join('|');
+   if (key !== reported) { reported = key; onState(snapshot); }
+ }
  function setJoints(side,degrees){if(degrees.length!==6||!degrees.every(Number.isFinite))throw new TypeError('需要六个关节角');const q=degrees.map((v,i)=>{const[l,h]=K.limits[i],d=v*Math.PI/180;if(d<l||d>h)throw new RangeError(`J${i+1} 超出 Piper 限位`);return d;});physics.drive(side,q);count++;return state(side);}
  function planEE(side,delta,frame='world'){const steps=Math.max(1,Math.ceil(Math.max(...delta.slice(3).map(Math.abs))/8));let q=physics.readArm(side).joints;for(let i=0;i<steps;i++)q=K.increment(q,delta.map(v=>v/steps),frame);return q;}
  function moveEE(side,delta,frame='world'){const q=planEE(side,delta,frame);physics.drive(side,q);count++;return state(side);}
@@ -16,7 +55,12 @@ root.createPiperSimulation=function(mj,dual=false){
  function setGripper(side,gap){if(!Number.isFinite(gap)||gap<0||gap>70)throw new RangeError('Piper 夹爪开度为 0 至 70 mm');physics.drive(side,null,gap);count++;return state(side);}
  function reset(){physics.reset();count=0;refresh();return state(active);}
  function hold(){for(const side of sides){const q=physics.readArm(side).joints,g=physics.readArm(side).width;physics.drive(side,q,g);}refresh();return state(active);}
- function getState(){const current=state(active);return dual?{...current,left:state('left'),right:state('right')}:current;}
+ function getState() {
+   if (!dual) return state(active);
+   const left = state('left'), right = state('right');
+   const task = progress(left.task.inBasket + right.task.inBasket, left.task.total + right.task.total);
+   return { ...(active === 'left' ? left : right), left, right, task };
+ }
  function objectPosition(id){return physics.objectPosition(id);}
  function loop(){physics.live(document.hidden?0:4);refresh();requestAnimationFrame(loop);}
  refresh();requestAnimationFrame(loop);

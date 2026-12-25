@@ -10,17 +10,18 @@ import sys
 ref = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
 body = ref[ref.index("<svg class=\"symbols\""):ref.index("<aside id=\"busy\"")]
 body = re.sub(r'<option value="lift_pot">.*?</option>\s*<option value="stack_blocks_two">.*?</option>', "", body, flags=re.S)
+body = body.replace("选择 RoboTwin 任务", "选择场景")
 license = ref[ref.index("<!--"):ref.index("-->") + 3]
 
 pages = {
-    "panda": ("Skydive · Panda 双臂仿真", ["/dual-reference.css", "/dual-extras.css"], [
+    "panda": ("Skydive · Panda 双臂仿真", ["/studio.css"], [
         "vendor/three.min.js", "assets/wood.js", "assets/panda-assets.js", "engine/kinematics.js",
         "vendor/mujoco.js", "engine/robot-shapes.js", "engine/physics.js", "engine/tasks.js",
-        "engine/view.js", "engine/simulation.js", "/dual-reference.js", "shell.js"]),
-    "piper": ("Skydive · Piper 双臂仿真", ["/dual-reference.css", "/dual-extras.css"], [
-        "vendor/three.min.js", "engine/tasks.js", "assets/piper-model.js", "engine/kinematics.js",
+        "engine/view.js", "engine/simulation.js", "/studio.js", "/dual-reference.js", "shell.js"]),
+    "piper": ("Skydive · Piper 双臂仿真", ["/studio.css"], [
+        "vendor/three.min.js", "assets/wood.js", "engine/tasks.js", "assets/piper-model.js", "engine/kinematics.js",
         "vendor/mujoco.js", "engine/physics.js", "engine/scene.js", "engine/simulation.js",
-        "/dual-reference.js", "dual.js"]),
+        "/studio.js", "/dual-reference.js", "dual.js"]),
 }
 for name, out in zip(pages, sys.argv[2:]):
     title, css, scripts = pages[name]

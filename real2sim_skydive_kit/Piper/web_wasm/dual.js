@@ -7,9 +7,9 @@ mountDualReference({
   setJoints: (sim, side, degrees) => sim.setJoints(side, degrees),
   hideShuffle: true,
   scenes: [{ id: 'fruit_dual', title: '双臂水果入盒' }],
-  async create() {
+  async create(render) {
     await PiperGeometryReady;
-    return createPiperSimulation(await loadPhysicsEngine(), true);
+    return createPiperSimulation(await loadPhysicsEngine(), true, render);
   },
   expose(sim) {
     let side = 'left';
@@ -35,6 +35,7 @@ mountDualReference({
     }
   },
   selectScene: (sim) => sim.reset(),
+  resetView: (sim) => sim.view.resetView(),
   reset: (sim) => sim.reset(),
   randomize: (sim) => sim.reset(),
   setDepth: (sim, side, enabled) => sim.view.setDepth(side, enabled),

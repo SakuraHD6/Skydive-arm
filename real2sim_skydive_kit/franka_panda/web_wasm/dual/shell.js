@@ -19,6 +19,7 @@ mountDualReference({
   getState: (api) => api.getState(),
   step: (api, commands) => api.step(commands),
   selectScene: (api, id) => api.selectScene(id),
+  resetView: (api) => api.resetView(),
   reset: (api) => api.reset(),
   randomize: (api) => api.randomize(),
   setDepth: (api, side, enabled) => api.setDepth(side, enabled),

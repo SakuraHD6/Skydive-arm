@@ -4,7 +4,6 @@
   const $ = (id) => document.getElementById(id);
   const rad = Math.PI / 180;
   const limits = PandaKinematics.limits.map((pair) => pair.map((v) => v / rad));
-  const profiles = { fine: { mm: 10, deg: 2 }, medium: { mm: 20, deg: 5 }, large: { mm: 50, deg: 10 } };
   const axes = [
     ['X', '前后', [1, 0, 0, 0, 0, 0]], ['Y', '左右', [0, 1, 0, 0, 0, 0]], ['Z', '上下', [0, 0, 1, 0, 0, 0]],
     ['Rx', '滚转', [0, 0, 0, 1, 0, 0]], ['Ry', '俯仰', [0, 0, 0, 0, 1, 0]], ['Rz', '偏航', [0, 0, 0, 0, 0, 1]],
@@ -72,7 +71,6 @@
       if (row.slider !== document.activeElement) row.slider.value = degrees;
     });
     $('gripperWidth').textContent = `${s.gripperMm.toFixed(1)} mm`;
-    $('gripperValue').textContent = `${s.gripperMm.toFixed(0)} mm`;
     if (document.activeElement !== $('gripperRange')) $('gripperRange').value = s.gripperMm;
     $('goalError').textContent = s.task ? `${s.task.goalErrorMm.toFixed(1)} mm` : '观察两路画面';
     $('successBadge').hidden = !s.task?.success;
@@ -137,7 +135,7 @@
     document.querySelectorAll('[data-frame]').forEach((b) => b.classList.toggle('active', b === el));
   }));
   document.querySelectorAll('[data-grip]').forEach((el) => el.addEventListener('click', () => run(() => api.setGripper(Number(el.dataset.grip)), el.textContent)));
-  document.querySelectorAll('[data-grip-delta]').forEach((el) => el.addEventListener('click', () => run(() => api.setGripper(state.gripperMm + Number(el.dataset.gripDelta)), el.textContent)));
+  document.querySelectorAll('[data-grip-delta]').forEach((el) => el.addEventListener('click', () => run(() => api.setGripper(Math.max(0, Math.min(80, state.gripperMm + Number(el.dataset.gripDelta)))), el.title)));
   $('gripperRange').addEventListener('change', () => run(() => api.setGripper(Number($('gripperRange').value)), '调整夹爪开度'));
   $('jointEye').addEventListener('click', () => {
     const open = $('jointPanel').classList.contains('closed');
@@ -149,12 +147,11 @@
     $('jointEye').setAttribute('aria-expanded', String(open));
     $('jointEye').setAttribute('aria-label', open ? '收起关节角控制' : '展开关节角控制');
     $('jointEye').title = open ? '收起关节角控制' : '展开关节角控制';
-    document.querySelector('#jointPanel .closed-hint').textContent = open ? '已展开' : '已收起';
   }
   function focus(enabled) {
     document.body.classList.toggle('focus-mode', enabled);
     $('exitFocus').hidden = !enabled;
-    $('btnFocus').setAttribute('aria-pressed', String(enabled));
+    ArmStudio.toggleLabel($('btnFocus'), enabled);
     if (enabled) {
       $('jointPanel').classList.add('closed');
       $('controlColumn').classList.add('body-hidden');
@@ -180,7 +177,7 @@
   $('btnSwap').addEventListener('click', () => {
     swapped = !swapped;
     view?.setCameras(swapped, !swapped);
-    $('mainLabel').textContent = swapped ? '腕部相机 · 实时 WebGL' : '主视角 · 实时 WebGL';
+    $('mainLabel').textContent = swapped ? '腕部相机' : '主视角';
     $('wristLabel').textContent = swapped ? '主视角' : '腕部相机';
   });
   $('btnFullscreen').addEventListener('click', async () => {
@@ -210,7 +207,7 @@
         try { manual.moveEE(delta, coordinates); $('warning').textContent = ''; }
         catch (e) { $('warning').textContent = '⚠ ' + e.message; }
       }, () => state.tcp.positionMm, () => busy);
-      $('lastAction').textContent = '拖动夹爪平移末端，Shift + 拖动调整高度';
+      $('lastAction').textContent = '拖动夹爪平移，按住 Shift 调高度';
     } else { $('lastAction').textContent = '按钮控制'; manual?.stop(); }
   }
   $('modeDrag').addEventListener('click', () => setControlMode(true));
@@ -234,7 +231,7 @@
       option.append(title, ref);
       option.addEventListener('click', () => {
         taskMenu(false);
-        if (task.id !== state.sceneId) run(() => { count = -1; swapped = false; view.setCameras(false, true); return api.selectScene(task.id); }, `切换至${task.title}`);
+        if (task.id !== state.sceneId) run(() => { count = -1; swapped = false; view.setCameras(false, !dragMode); $('mainLabel').textContent = '主视角'; $('wristLabel').textContent = '腕部相机'; return api.selectScene(task.id); }, `切换至${task.title}`);
       });
       $('taskList').append(option);
     }
@@ -242,7 +239,7 @@
       scenes: api.listScenes(),
       currentScene: () => state.sceneId,
       onSceneChange: (id) => {
-        if (id !== state.sceneId && !busy) run(() => { count = -1; swapped = false; view.setCameras(false, true); return api.selectScene(id); }, `切换至${api.listScenes().find((task) => task.id === id)?.title || id}`);
+        if (id !== state.sceneId && !busy) run(() => { count = -1; swapped = false; view.setCameras(false, !dragMode); $('mainLabel').textContent = '主视角'; $('wristLabel').textContent = '腕部相机'; return api.selectScene(id); }, `切换至${api.listScenes().find((task) => task.id === id)?.title || id}`);
       },
     });
     window.panda = Object.freeze({
@@ -252,7 +249,8 @@
     });
     render(api.getState());
     $('renderStatus').hidden = true;
-    lastAction = '浏览器仿真已就绪';
+    document.body.classList.add('ready');
+    lastAction = '仿真已就绪';
     $('lastAction').textContent = lastAction;
     setBusy(false);
     syncJointEye(false);

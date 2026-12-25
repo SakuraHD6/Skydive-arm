@@ -29,8 +29,7 @@ Third-party notices are in ../licenses/.
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Skydive · Piper 双臂仿真</title>
-<link rel="stylesheet" href="../../franka_panda/web_wasm/dual-reference.css" />
-<link rel="stylesheet" href="../../franka_panda/web_wasm/dual-extras.css" />
+<link rel="stylesheet" href="../../franka_panda/web_wasm/studio.css?v=1842265d9a" />
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -84,7 +83,7 @@ Third-party notices are in ../licenses/.
         <div class="scene-tools">
           <div class="task">
             <svg><use href="#cube" /></svg>
-            <select id="task" aria-label="选择 RoboTwin 任务">
+            <select id="task" aria-label="选择场景">
               
             </select>
             <svg><use href="#arrow" /></svg>
@@ -146,14 +145,16 @@ Third-party notices are in ../licenses/.
     <aside id="busy" role="status">正在加载双臂仿真…</aside>
 <div id="message" role="alert" hidden></div>
 <script src="vendor/three.min.js"></script>
-<script src="engine/tasks.js"></script>
+<script src="assets/wood.js"></script>
+<script src="engine/tasks.js?v=2339e6fadf"></script>
 <script src="assets/piper-model.js"></script>
-<script src="engine/kinematics.js"></script>
+<script src="engine/kinematics.js?v=bdc3b537ce"></script>
 <script src="vendor/mujoco.js"></script>
-<script src="engine/physics.js"></script>
-<script src="engine/scene.js"></script>
-<script src="engine/simulation.js"></script>
-<script src="../../franka_panda/web_wasm/dual-reference.js"></script>
-<script src="dual.js"></script>
+<script src="engine/physics.js?v=5b4721714c"></script>
+<script src="engine/scene.js?v=53389f1bb4"></script>
+<script src="engine/simulation.js?v=e37d847ba9"></script>
+<script src="../../franka_panda/web_wasm/studio.js?v=bb864e1d7d"></script>
+<script src="../../franka_panda/web_wasm/dual-reference.js?v=091ebd00a3"></script>
+<script src="dual.js?v=08deb0077c"></script>
 </body>
 </html>
