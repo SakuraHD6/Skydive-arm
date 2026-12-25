@@ -7,13 +7,17 @@
   <title>Skydive · 积木归位</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../studio.css?v=1842265d9a">
-  <link rel="stylesheet" href="arms.css?v=c6d1dc79eb">
+  <link rel="stylesheet" href="arms.css?v=648f129ca0">
 </head>
 <body>
   <select id="sceneSelect" aria-label="选择场景"><option value="block">积木归位</option></select>
   <main class="studio">
     <section class="task-row">
       <strong class="scene-choice" data-icon="target">积木归位</strong>
+      <select id="mount" hidden aria-label="夹指安装槽位，切换后重置场景" title="切换夹指槽位会重置场景">
+        <option value="1">第一槽 · 小件</option>
+        <option value="2">第二槽 · 原厂示例</option>
+      </select>
       <p id="instruction"></p>
       <span id="successBadge" role="status" class="task-complete" hidden>已完成</span>
       <button id="demo" title="从初始位置演示一次抓取" disabled>演示抓取</button>
@@ -41,12 +45,12 @@
     </div>
     <section id="panels" aria-label="机械臂控制"></section>
   </main>
-  <script src="../studio.js?v=38558cd9e3"></script>
+  <script src="../studio.js?v=717bc8e8d5"></script>
   <script src="../vendor/three.min.js"></script>
   <script src="../assets/wood.js"></script>
   <script src="../vendor/mujoco.js"></script>
-  <script src="simulation.js?v=70ad018216"></script>
-  <script src="view.js?v=450601987e"></script>
-  <script src="app.js?v=4d52514044"></script>
+  <script src="simulation.js?v=2b958a3820"></script>
+  <script src="view.js?v=a177149dc7"></script>
+  <script src="app.js?v=724456a1cf"></script>
 </body>
 </html>

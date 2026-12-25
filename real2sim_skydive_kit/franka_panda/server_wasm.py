@@ -17,6 +17,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web_wasm"
+SITE = ROOT.parent.parent
 NATIVE_ROOTS = (ROOT.parent / "real2sim_skydive_kit", ROOT.parent, ROOT.parent.parent)
 PIPER_PORTS = {"piper": 8766, "piper_dual": 8767}
 NATIVE_WEB = {"piper": "Piper/web", "piper_dual": "Piper/web_dual"}
@@ -81,11 +82,13 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = self.path.split("?", 1)[0]
-        if path == "/robots.js" or path.endswith("/robots.js"):
+        if path.startswith("/gallery/") and (SITE / "index.html").is_file():
+            self.serve_gallery(path)
+        elif path == "/robots.js" or path.endswith("/robots.js"):
             self.send_static(WEB / "robots.js")
         elif path == "/shared-selectors.css" or path.endswith("/shared-selectors.css"):
             self.send_static(WEB / "shared-selectors.css")
-        if path.startswith("/panda-dual/"):
+        elif path.startswith("/panda-dual/"):
             self.serve_panda_dual()
         elif path.startswith("/piper-wasm/"):
             self.serve_wasm()
@@ -109,6 +112,24 @@ class Handler(SimpleHTTPRequestHandler):
                 return prefix, folder, NATIVE_ROOT / NATIVE_WEB[folder]
         return None
 
+    def serve_gallery(self, path: str) -> None:
+        # Use the same eight scene cards and covers as the static site.
+        if path in ("/gallery/", "/gallery/index.html"):
+            page = (SITE / "index.html").read_text(encoding="utf-8")
+            for source, route in (("franka_panda/web_wasm/dual/", "/panda-dual/"),
+                                  ("franka_panda/web_wasm/", "/"),
+                                  ("Piper/web_wasm/dual.html", "/piper-wasm/dual/?dual=1"),
+                                  ("Piper/web_wasm/", "/piper-wasm/single/")):
+                page = page.replace('href="real2sim_skydive_kit/' + source, 'href="' + route)
+            self.send_bytes(page.encode(), "text/html; charset=utf-8")
+            return
+        docs = (SITE / "docs").resolve()
+        file = (SITE / path.removeprefix("/gallery/")).resolve()
+        if file.parent == docs and file.suffix in {".png", ".webp"} and file.is_file():
+            self.send_static(file)
+        else:
+            self.send_error(404)
+
     def serve_panda_dual(self) -> None:
         directory = WEB / "dual"
         relative = self.path.split("?", 1)[0][len("/panda-dual/"):] or "index.html"
@@ -131,15 +152,16 @@ class Handler(SimpleHTTPRequestHandler):
         if directory.resolve() not in file.parents:
             self.send_error(404)
             return
-        if relative == "dual.html":
-            self.send_static(file)
-        elif relative == "index.html":
+        if relative in ("index.html", "dual.html"):
             page = file.read_text(encoding="utf-8").replace("<head>", f'<head><base href="{prefix}/">', 1)
+            page = page.replace("../../franka_panda/web_wasm/", "/")
             if dual and "dual=1" not in self.path:
                 page = page.replace('const dual=new URLSearchParams(location.search).get(\'dual\')===\'1\'', 'const dual=true')
             self.send_bytes(page.encode("utf-8"), "text/html; charset=utf-8", cache="no-cache")
         elif file.is_file():
             self.send_static(file)
+        else:
+            self.send_error(404)
 
     def serve_piper(self) -> None:
         target = self.target()

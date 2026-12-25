@@ -64,7 +64,11 @@ window.createArmView = function (sim, library, binary, canvases) {
     g.setIndex(new T.BufferAttribute(indices,1));g.computeVertexNormals();geo[key]=g;
   }
   function finish(key) {
-    if (saw) return /eGripper|^l6$|base/.test(key) ? graphite : red;
+    if (saw) {
+      if (key==='standard_narrow') return steel;
+      if (key==='basic_soft_tip' || key==='connector_plate') return ink;
+      return /^(l6|base|electric_gripper_base)$/.test(key) ? graphite : red;
+    }
     if (/otor|sts3215|heel|attery|ervo|plate|ontroller/.test(key)) return ink;
     if (xle) return /Jaw/.test(key) ? graphite : /Arm|Pitch/.test(key) ? pearl : steel;
     return gold;
@@ -77,14 +81,9 @@ window.createArmView = function (sim, library, binary, canvases) {
   }
   if (saw) {
     box(frame('screen'),ink,[0,0,.001],[.233,.131,.008],.003);
-    cylinder(frame('right_hand'),steel,[0,0,.015],.032,.034);
-    box(frame('hand'),graphite,[-.048,0,0],[.026,.119,.041],.005);
-    for (const side of ['right','left']) {
-      box(frame(side+'claw'),steel,[-.002,0,0],[.093,.006,.031],.002);
-    }
   }
-  // Draw the rubber surfaces from the same MJCF boxes used for contact.
-  for(const arm of sim.arms) for(const pad of arm.fingers) {
+  // Rethink includes soft-tip meshes. Hinged grippers use added rubber pads.
+  if (!saw) for(const arm of sim.arms) for(const pad of arm.fingers) {
     box(frame(pad.bodyId),xle?0x647684:ink,pad.pos,pad.size.map(v=>2*v),.0006).quaternion.copy(pad.quat);
   }
   if (xle) {
@@ -138,7 +137,7 @@ window.createArmView = function (sim, library, binary, canvases) {
   // Main presets use a Z-up orbit. Wrist presets use metres along the
   // tool's approach and normal axes, followed by the vertical field of view.
   const preset={
-    sawyer:{look:[.33,.035,.327],distance:1.52,yaw:-.67,pitch:.51,wrist:[.19,.112,.035,.011,46]},
+    sawyer:{look:[.33,.035,.327],distance:1.52,yaw:-.67,pitch:.51,wrist:[.148,.083,.030,.009,41]},
     so101:{look:[.166,-.018,.101],distance:.702,yaw:-.86,pitch:.49,wrist:[.14,.09,.038,.013,41]},
     so101_dual:{look:[.166,0,.112],distance:.748,yaw:-.42,pitch:.54,wrist:[.14,.09,.038,.013,41]},
     xle_dual:{look:[.22,0,.125],distance:1.01,yaw:-.39,pitch:.49,wrist:[.146,.082,.038,.012,45]}

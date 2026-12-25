@@ -1,4 +1,4 @@
-/* High-resolution Piper scene using the original MJCF mesh transforms. */
+/* High-resolution Piper scene using the AgileX V100 URDF mesh transforms. */
 (function(root){
 'use strict';
 const T=THREE,K=root.PiperKinematics,M=root.PiperModel,Tasks=root.PiperTasks;

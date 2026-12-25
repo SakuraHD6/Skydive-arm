@@ -81,7 +81,7 @@
   }
   {
     document.querySelectorAll('[data-frame]').forEach(b => b.onclick = () => { frame = b.dataset.frame; document.querySelectorAll('[data-frame]').forEach(x => x.classList.toggle('active', x === b)); });
-    document.querySelectorAll('[data-grip-delta]').forEach(b => bindJog(b, () => sim.setGripper(side, Math.max(0, Math.min(70, sim.getState().gripperMm + Number(b.dataset.gripDelta)))), b.title));
+    document.querySelectorAll('[data-grip-delta]').forEach(b => bindJog(b, () => sim.setGripper(side, Math.max(0, Math.min(PiperModel.maxGap, sim.getState().gripperMm + Number(b.dataset.gripDelta)))), b.title));
     document.querySelectorAll('[data-grip]').forEach(b => b.onclick = () => run(() => sim.setGripper(side, Number(b.dataset.grip)), b.textContent));
     $('gripperRange').onchange = () => run(() => sim.setGripper(side, Number($('gripperRange').value)), '调整夹爪');
     $('btnReset').onclick = () => run(() => sim.reset(), '重置场景'); $('btnHold').onclick = () => run(() => sim.hold(), '保持当前姿态');

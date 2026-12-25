@@ -2,7 +2,7 @@
 'use strict';
 window.SkydiveRobots = (() => {
 
-  const paths = { panda: './', panda_dual: 'dual/', piper: '../../Piper/web_wasm/', piper_dual: '../../Piper/web_wasm/dual.html' };
+  const paths = { panda: '/', panda_dual: '/panda-dual/', piper: '/piper-wasm/single/', piper_dual: '/piper-wasm/dual/?dual=1' };
 
   Object.assign(paths, window.ArmStudio?.routes);
   function populate(select, entries, selected, fallback = '没有可用场景') {

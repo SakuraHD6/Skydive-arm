@@ -32,8 +32,7 @@ const [url,proxy]=process.argv.slice(2);
       const unit=once.x-initial.x;
       console.log(name,'tap',unit);
       if(!dual)assert.equal(once.count-initial.count,1,name+' single command');
-      // Piper reports the loaded actuator pose and can undershoot the IK target.
-      assert(name.startsWith('piper') ? unit>1 && unit<6 : Math.abs(unit-5)<1,name+' single tap');
+      assert(Math.abs(unit-5)<1,name+' single tap');
       await hold(axis);const moved=await read();
       assert(moved.x-once.x>unit*1.5,name+' held X');
       await page.locator('#jointEye').click();

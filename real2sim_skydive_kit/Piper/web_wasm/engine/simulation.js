@@ -1,4 +1,4 @@
-/* Piper single/dual simulation with measured, model-derived joint limits and task feedback. */
+/* Piper single/dual simulation with V100 URDF joint limits and task feedback. */
 (function(root){
 'use strict';
 const K=root.PiperKinematics,T=root.PiperTasks;
@@ -52,7 +52,7 @@ root.createPiperSimulation=function(mj,dual=false,onState=()=>{}){
  function planEE(side,delta,frame='world'){const steps=Math.max(1,Math.ceil(Math.max(...delta.slice(3).map(Math.abs))/8));let q=physics.readArm(side).joints;for(let i=0;i<steps;i++)q=K.increment(q,delta.map(v=>v/steps),frame);return q;}
  function moveEE(side,delta,frame='world'){const q=planEE(side,delta,frame);physics.drive(side,q);count++;return state(side);}
  function moveTo(side,pose){const current=physics.readArm(side).joints,target=K.solve(pose,current),dot=K.fk(current).tcp.q.reduce((s,v,i)=>s+v*pose.q[i],0),align=Math.abs(dot)>1e-9?dot:1e-9,angle=2*Math.acos(Math.min(1,Math.abs(dot))),steps=Math.max(1,Math.ceil(angle/(8*Math.PI/180)));let q=current,start=K.fk(current).tcp;for(let i=1;i<=steps;i++){const a=i/steps,qrel=K.mul(K.conj(start.q),pose.q),half=qrel[0]<0?-1:1,theta=2*Math.acos(Math.min(1,Math.abs(qrel[0]))),axis=qrel[0]>=0?qrel.slice(1):qrel.slice(1).map(v=>-v),n=Math.hypot(...axis),qi=n<1e-8?start.q:K.mul(start.q,K.rotVec(axis.map(v=>v/n*theta*a)));q=K.solve({p:start.p.map((v,j)=>v+(pose.p[j]-v)*a),q:qi},q);}physics.drive(side,target);count++;return state(side);}
- function setGripper(side,gap){if(!Number.isFinite(gap)||gap<0||gap>70)throw new RangeError('Piper 夹爪开度为 0 至 70 mm');physics.drive(side,null,gap);count++;return state(side);}
+ function setGripper(side,gap){if(!Number.isFinite(gap)||gap<0||gap>root.PiperModel.maxGap)throw new RangeError('Piper 夹爪开度为 0 至 100 mm');physics.drive(side,null,gap);count++;return state(side);}
  function reset(){physics.reset();count=0;refresh();return state(active);}
  function hold(){for(const side of sides){const q=physics.readArm(side).joints,g=physics.readArm(side).width;physics.drive(side,q,g);}refresh();return state(active);}
  function getState() {

@@ -61,5 +61,5 @@ def check(path, width):
 
 if __name__ == '__main__':
     for path in sorted((Path(__file__).resolve().parents[1]/'models').glob('*.xml')):
-        for width in ([32,48,58] if path.stem=='sawyer' else [30,38,44]):
+        for width in ([24,32,36] if path.stem=='sawyer' else [28,40,48] if path.stem=='sawyer_slot2' else [30,38,44]):
             check(path,width)

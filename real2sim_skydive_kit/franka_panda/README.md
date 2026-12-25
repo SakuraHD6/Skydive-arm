@@ -28,7 +28,8 @@ python real2sim_skydive_kit/franka_panda/server_wasm.py --host 0.0.0.0 --port 87
 
 | 页面 | 地址 |
 | --- | --- |
-| Panda 单臂（统一入口，顶部可切换机械臂） | `http://<host>:8770/` |
+| 仿真首页（八个场景） | `http://<host>:8770/gallery/` |
+| Panda 单臂（顶部可切换机械臂） | `http://<host>:8770/` |
 | Panda 双臂 | `http://<host>:8770/panda-dual/` |
 | Piper 单臂 | `http://<host>:8770/piper-wasm/single/` |
 | Piper 双臂 | `http://<host>:8770/piper-wasm/dual/` |
@@ -40,6 +41,8 @@ python real2sim_skydive_kit/franka_panda/server_wasm.py --host 0.0.0.0 --port 87
 
 ```bash
 node real2sim_skydive_kit/franka_panda/web_wasm/tests/check_console.cjs
+node real2sim_skydive_kit/franka_panda/web_wasm/tests/check_dual.cjs http://127.0.0.1:8770/panda-dual/
+node real2sim_skydive_kit/franka_panda/web_wasm/tests/check_hold.cjs http://127.0.0.1:8770/gallery/
 
 PIPER_URL=http://127.0.0.1:8770/piper-wasm/single/ \
 PIPER_DUAL_URL=http://127.0.0.1:8770/piper-wasm/dual/ \

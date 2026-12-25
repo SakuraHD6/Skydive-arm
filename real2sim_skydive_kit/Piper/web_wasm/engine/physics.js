@@ -4,7 +4,7 @@
 const M=root.PiperModel,T=root.PiperTasks,K=root.PiperKinematics;
 const fmt=(a)=>a.map(x=>Number(x.toPrecision(10))).join(' ');
 const geom=(tag,attrs)=>`<${tag} ${attrs}/>`;
-const inertia=(b)=>{const i=b.inertial||{mass:.05,pos:[0,0,0],diaginertia:[.0001,.0001,.0001]};return `<inertial mass="${i.mass}" pos="${fmt(i.pos)}" diaginertia="${fmt(i.diaginertia)}"/>`;};
+const inertia=({inertial:i})=>`<inertial mass="${i.mass}" pos="${fmt(i.pos)}" fullinertia="${fmt(i.fullinertia)}"/>`;
 const capsule=(a,b,r,extra='')=>`<geom type="capsule" fromto="${fmt([...a,...b])}" size="${r}" ${extra}/>`;
 const box=(pos,size,extra='')=>`<geom type="box" pos="${fmt(pos)}" size="${fmt(size.map(v=>v/2))}" ${extra}/>`;
 const contact='contype="2" conaffinity="5" friction="1.6 .05 .001"';
@@ -13,18 +13,24 @@ function arm(prefix,base){
  let x=`<body name="${prefix}base_link" pos="${fmt(base)}" gravcomp="1">${inertia(b.base_link)}${box([0,0,.045],[.105,.11,.09],contact)}`;
  const collisions=[
   [[0,0,0],[0,0,.09],.041],
-  [[0,0,0],[.12,0,0],.037],
-  [[0,0,0],[.285,0,0],.035],
+  [[0,0,0],[.28358,.028726,0],.035],
+  [[0,0,0],[-.207,.058,0],.031],
   [[0,0,0],[.045,0,0],.03],
   [[0,0,0],[0,.06,0],.03],
-  [[0,0,0],[0,0,.06],.038],
+  [[-.054,0,.031],[.054,0,.031],.029],
  ];
  for(let i=1;i<=6;i++){
   const body=b['link'+i],joint=body.joints[0],act=M.actuators[i-1];
   x+=`<body name="${prefix}link${i}" pos="${fmt(body.pos)}" quat="${fmt(body.quat)}" gravcomp="1">${inertia(body)}<joint name="${prefix}${joint.name}" axis="${fmt(joint.axis)}" range="${fmt(joint.range)}" frictionloss="${joint.frictionloss}" armature="${joint.armature}"/>${capsule(...collisions[i-1],contact)}`;
  }
- x+=`<body name="${prefix}link7" pos="${fmt(b.link7.pos)}" quat="${fmt(b.link7.quat)}" gravcomp="1">${inertia(b.link7)}<joint name="${prefix}joint7" type="slide" axis="0 0 -1" range="0 .035" armature=".005"/>${box([0,-.015,-.0025],[.024,.03,.005],pad)}${box([0,-.045,-.0025],[.03,.03,.005],pad)}</body>`;
- x+=`<body name="${prefix}link8" pos="${fmt(b.link8.pos)}" quat="${fmt(b.link8.quat)}" gravcomp="1">${inertia(b.link8)}<joint name="${prefix}joint8" type="slide" axis="0 0 1" range="-.035 0" armature=".005"/>${box([0,.015,-.0025],[.024,.03,.005],pad)}${box([0,.045,-.0025],[.03,.03,.005],pad)}</body>`;
+ for (const i of [7,8]) {
+  const body=b['link'+i],joint=body.joints[0],sign=i===7?-1:1;
+  x+=`<body name="${prefix}link${i}" pos="${fmt(body.pos)}" quat="${fmt(body.quat)}" gravcomp="1">${inertia(body)}
+    <joint name="${prefix}joint${i}" type="slide" axis="${fmt(joint.axis)}" range="${fmt(joint.range)}" armature=".005"/>
+    ${box([0,sign*.010,-.0035],[.025,.030,.007],pad)}
+    ${box([0,sign*.037,-.008],[.033,.024,.012],pad)}
+    ${box([0,sign*.060,-.013],[.042,.022,.022],contact)}</body>`;
+ }
  return x+'</body>'.repeat(7);
 }
 function actuators(prefix){return M.actuators.map((a,i)=>`<position name="${prefix}${a.name}" joint="${prefix}${a.joint}" kp="${a.kp}" kv="${a.kv}" forcerange="${fmt(a.forcerange)}"/>`).join('');}
@@ -51,22 +57,29 @@ root.buildPiperPhysics=function(mj,dual=false){
   const ids=Array.from({length:8},(_,i)=>mj.mj_name2id(model,mj.mjtObj.mjOBJ_JOINT.value,p+'joint'+(i+1)));
   const act=Array.from({length:7},(_,i)=>mj.mj_name2id(model,mj.mjtObj.mjOBJ_ACTUATOR.value,p+(i===6?'gripper':'joint'+(i+1))));
   const qadr=ids.map(i=>model.jnt_qposadr[i]);
-  return {side,prefix:p,offset,start,qadr,vadr:act,goal:null,jawGoal:70};};
+  return {side,prefix:p,offset,start,qadr,vadr:act,goal:null,jawGoal:M.maxGap};};
  const arms=sides.map(arm),readArm=(side)=>{const a=typeof side==='string'?arms.find(a=>a.side===side):side,q=a.qadr.slice(0,6).map((i)=>data.qpos[i]).map((v,i)=>Math.max(K.limits[i][0],Math.min(K.limits[i][1],v))),left=data.qpos[a.qadr[6]],right=data.qpos[a.qadr[7]],base=a.offset,visual=K.fk(q,(left-right)*1000,base);
   for(const[name,key]of[['link7','left'],['link8','right']]){const id=mj.mj_name2id(model,mj.mjtObj.mjOBJ_BODY.value,a.prefix+name);visual[key]={p:Array.from(data.xpos.subarray(id*3,id*3+3)),q:Array.from(data.xquat.subarray(id*4,id*4+4))};visual.links[K.names.indexOf(name)]=visual[key];}
-  return{joints:q,width:Math.max(0,Math.min(70,(left-right)*1000)),model:visual,tcp:K.fk(q).tcp};};
+  return{joints:q,width:Math.max(0,Math.min(M.maxGap,(left-right)*1000)),model:visual,tcp:K.fk(q).tcp};};
  const objects=[];for(let i=0;i<model.nbody;i++){const name=mj.mj_id2name(model,mj.mjtObj.mjOBJ_BODY.value,i);if(/apple|orange|banana|peach|basket/.test(name))objects.push({id:name,index:i});}
  const advance=(n)=>{for(let i=0;i<n;i++)mj.mj_step(model,data);};
  // Keep the single gripper above the fruit with a clear line of sight to the basket.
  const ready = (dual ? [-0.33, 83.53, -65.54, 0.06, 67, -0.35] : [0, 64, -58, 0, 57, 0])
    .map(deg => deg * Math.PI / 180);
- function reset(){arms.forEach(a=>{a.goal=null;a.jawGoal=70;});mj.mj_resetData(model,data);for(const a of arms){a.qadr.slice(0,6).forEach((i,j)=>data.qpos[i]=ready[j]);data.qpos[a.qadr[6]]=.035;data.qpos[a.qadr[7]]=-.035;a.vadr.slice(0,6).forEach((i,j)=>data.ctrl[i]=ready[j]);data.ctrl[a.vadr[6]]=.035;}mj.mj_forward(model,data);advance(200);}
+ function reset(){arms.forEach(a=>{a.goal=null;a.jawGoal=M.maxGap;});mj.mj_resetData(model,data);for(const a of arms){a.qadr.slice(0,6).forEach((i,j)=>data.qpos[i]=ready[j]);data.qpos[a.qadr[6]]=M.maxGap/2000;data.qpos[a.qadr[7]]=-M.maxGap/2000;a.vadr.slice(0,6).forEach((i,j)=>data.ctrl[i]=ready[j]);data.ctrl[a.vadr[6]]=M.maxGap/2000;}mj.mj_forward(model,data);advance(200);}
  function drive(side,goal,gap){
   const a=arms.find(a=>a.side===side);if(!a)throw new Error('未知机械臂');
   if(goal){const start=a.vadr.slice(0,6).map(i=>data.ctrl[i]),dist=Math.max(...goal.map((v,i)=>Math.abs(v-start[i]))),steps=Math.ceil(Math.max(.25,Math.sqrt(6*dist/2.5))/.001);
    for(let k=1;k<=steps;k++){const u=k/steps,s=u*u*(3-2*u);for(let j=0;j<6;j++)data.ctrl[a.vadr[j]]=start[j]+(goal[j]-start[j])*s;mj.mj_step(model,data);}
   }
-  if(gap!==undefined){a.jawGoal=gap;data.ctrl[a.vadr[6]]=Math.max(0,Math.min(.035,gap/2000));}
+  if(gap!==undefined){
+   a.jawGoal=gap;
+   const idx=a.vadr[6],start=data.ctrl[idx],end=Math.max(0,Math.min(M.maxGap/2000,gap/2000));
+   const steps=Math.ceil(Math.max(60,1500*Math.abs(end-start)/M.bodies.link7.joints[0].velocity));
+   for(let k=1;k<=steps;k++){
+    const t=k/steps;data.ctrl[idx]=start+(end-start)*t*t*(3-2*t);mj.mj_step(model,data);
+   }
+  }
   advance(120);return readArm(a);
  }
  function objectPosition(id){const name=id==='L_basket'||id==='R_basket'?'basket':id,i=mj.mj_name2id(model,mj.mjtObj.mjOBJ_BODY.value,name);return i<0?null:Array.from(data.xpos.subarray(i*3,i*3+3));}

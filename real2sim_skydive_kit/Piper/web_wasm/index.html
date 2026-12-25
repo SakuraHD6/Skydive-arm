@@ -52,8 +52,8 @@
         <div class="gripper-title"><b>夹爪开度</b><output id="gripperWidth">—</output></div>
         <div class="gripper-controls">
           <button data-grip="0">闭合</button><button data-grip-delta="-5" aria-label="夹爪减小 5 毫米" title="减小 5 mm">−</button>
-          <input id="gripperRange" type="range" min="0" max="70" step="1" value="70" aria-label="夹爪开度，毫米">
-          <button data-grip-delta="5" aria-label="夹爪增大 5 毫米" title="增大 5 mm">+</button><button data-grip="70">张开</button>
+          <input id="gripperRange" type="range" min="0" max="100" step="1" value="100" aria-label="夹爪开度，毫米">
+          <button data-grip-delta="5" aria-label="夹爪增大 5 毫米" title="增大 5 mm">+</button><button data-grip="100">张开</button>
         </div>
       </section>
     </section>
@@ -81,17 +81,17 @@
   <div class="warning" id="warning" role="alert"></div>
   <button class="exit-focus" id="exitFocus" hidden>退出简约模式 <kbd>Esc</kbd></button>
   <div class="busy-toast" id="busyToast" role="status">执行中…</div>
-  <script src="../../franka_panda/web_wasm/studio.js?v=38558cd9e3"></script>
+  <script src="../../franka_panda/web_wasm/studio.js?v=717bc8e8d5"></script>
   <script>ArmStudio.header('piper', document.getElementById('sceneSelect'));</script>
   <script src="vendor/three.min.js"></script>
   <script src="assets/wood.js"></script>
   <script src="engine/tasks.js?v=2655c624a0"></script>
-  <script src="assets/piper-model.js"></script>
-  <script src="engine/kinematics.js?v=bdc3b537ce"></script>
+  <script src="assets/piper-model.js?v=37dab04c61"></script>
+  <script src="engine/kinematics.js?v=3bbe16d510"></script>
   <script src="vendor/mujoco.js"></script>
-  <script src="engine/physics.js?v=2bb7a01efd"></script>
-  <script src="engine/scene.js?v=30895c61f0"></script>
-  <script src="engine/simulation.js?v=e37d847ba9"></script>
-  <script src="app.js?v=f8ab95c1bd"></script>
+  <script src="engine/physics.js?v=3a6a8db9c1"></script>
+  <script src="engine/scene.js?v=1063ca9397"></script>
+  <script src="engine/simulation.js?v=ac806545fa"></script>
+  <script src="app.js?v=e92c13021d"></script>
 </body>
 </html>

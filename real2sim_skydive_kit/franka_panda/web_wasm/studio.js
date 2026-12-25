@@ -19,7 +19,11 @@
   };
   const icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24">' + icons[name] + '</svg>';
   const studio = new URL('./', document.currentScript.src);
-  const routes = {
+  const localServer = studio.pathname === '/';
+  const routes = localServer ? {
+    panda: '/', panda_dual: '/panda-dual/',
+    piper: '/piper-wasm/single/', piper_dual: '/piper-wasm/dual/?dual=1',
+  } : {
     panda: studio, panda_dual: new URL('dual/', studio),
     piper: new URL('../../Piper/web_wasm/', studio),
     piper_dual: new URL('../../Piper/web_wasm/dual.html', studio),
@@ -41,7 +45,7 @@
       (dual ? '' : '<button id="btnHold" title="保持当前姿态">' + icon('hold') + '<span>保持姿态</span></button>') +
       '<button id="btnReset" title="重置场景">' + icon('reset') + '<span>重置场景</span></button></nav></div>';
     bar.querySelector('.task-picker').insertBefore(task, bar.querySelector('.task-picker').lastElementChild);
-    bar.querySelector('.brand').href = new URL('../../../', studio);
+    bar.querySelector('.brand').href = new URL(localServer ? '/gallery/' : '../../../', studio);
     document.body.prepend(bar);
     for (const [id,label] of Object.entries(additions)) $('robotSelect').add(new Option(label,id));
     $('robotSelect').value = robot;

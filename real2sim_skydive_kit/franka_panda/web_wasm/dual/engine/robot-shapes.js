@@ -67,13 +67,13 @@
       box([0, -73, -15], [11.5, 56, 21]),
     ],
     // Shared by both sides. The right finger's FK already contains Rz(pi).
-    // The inner face at y=0 is the jaw opening datum. With the 58.4 mm mount
-    // offset, the 45 mm pad centre coincides with the 103.4 mm hand TCP.
+    // franka_description/robots/common/franka_hand.xacro, in millimetres.
+    // The 58.4 mm slide mount and opposing axes are set in physics.js.
     finger: [
-      box([0, 18.5, 11.5], [21, 14.5, 16.5]),
-      box([0, 17.1, 26.7], [20, 6.8, 23], [Math.PI / 6, 0, 0]),
-      box([0, 11.9, 44.7], [17.6, 5, 17.4]),
-      { ...box([0, 4.7, 45], [17.8, 9.4, 17.8]), pad: true, friction: [1.35, 0.006, 0.0012] },
+      box([0, 18.5, 11], [22, 15, 20]),
+      box([0, 6.8, 2.2], [22, 8.8, 3.8]),
+      box([0, 15.9, 28.35], [17.5, 7, 23.5], [Math.PI / 6, 0, 0]),
+      { ...box([0, 7.58, 45.25], [17.5, 15.2, 18.5]), pad: true, friction: [1.35, 0.006, 0.0012] },
     ],
   };
 })();

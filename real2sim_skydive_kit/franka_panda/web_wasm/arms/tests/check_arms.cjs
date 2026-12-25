@@ -13,15 +13,16 @@ async function controls(page,id,count) {
   });
   const panels=page.locator('#panels article');
   const original=await snaps();
+  const minimum=await page.evaluate(()=>armLab.sim.config.slot===2?.0155:0);
   for(let i=0;i<count;i++) {
     const panel=panels.nth(i);
     await panel.getByRole('button',{name:'夹紧'}).click();await finish();
     const closed=await snaps();
-    assert(Math.abs(closed[i].gap)<.0001,'empty finger gap '+id);
+    assert(Math.abs(closed[i].gap-minimum)<.0001,'empty finger gap '+id);
     if(count===2)assert(Math.abs(original[1-i].gap-closed[1-i].gap)<.0001);
     const slider=panel.locator('input');
     await slider.press('ArrowRight');await finish();
-    assert((await snaps())[i].gap>.0003);
+    assert((await snaps())[i].gap>minimum+.0003);
     await panel.getByRole('button',{name:'张开'}).click();await finish();
     assert(Math.abs((await snaps())[i].gap-original[i].gap)<.0001);
   }
@@ -71,10 +72,17 @@ async function controls(page,id,count) {
   assert(await page.evaluate(()=>{const {sim}=armLab;return Math.abs(sim.position(sim.arms[0].block).z-sim.config.size)<.002;}));
   await reset();console.log(id,'button lift',lifted,'held travel mm',1000*(original[0].x-after[0].x));
 }
-async function verify(page,id) {
+async function verify(page,id,slot=1) {
   await page.setViewportSize({width:1440,height:900});
-  await page.goto(base+'?robot='+id,{waitUntil:'domcontentloaded',timeout:90000});
+  if (slot===2) {
+    await Promise.all([page.waitForURL(/slot=2/),page.selectOption('#mount','2')]);
+  } else await page.goto(base+'?robot='+id,{waitUntil:'domcontentloaded',timeout:90000});
   await page.waitForFunction(()=>window.armLab,null,{timeout:60000});
+  if(id==='sawyer') {
+    assert.equal(await page.locator('#mount').inputValue(),String(slot));
+    const gap=await page.evaluate(()=>armLab.sim.gap(armLab.sim.arms[0]));
+    assert(Math.abs(gap-(slot===2?.057166:.038166))<.00001);
+  }
   const count=id.endsWith('_dual')?2:1;
   assert.equal(await page.locator('#robotSelect').inputValue(),id);
   assert.equal(await page.locator('#robotSelect option').count(),8);
@@ -100,7 +108,7 @@ async function verify(page,id) {
       if(a.goal[0]!==a.limits[0][1]) throw Error('joint clamp');
       sim.reset();sim.grip(a,true);sim.advance(600);
       if(Math.abs(sim.values(a).at(-1)-a.closed.at(-1))>.003) throw Error('gripper');
-      if(Math.abs(sim.gap(a))>.0001)throw Error('empty gap');
+      if(Math.abs(sim.gap(a)-(sim.config.slot===2?.0155:0))>.0001)throw Error('empty gap');
       // Independent manual motion also needs to lift a free block without playback.
       sim.reset();
       const travel=sim.config.robot==='sawyer' ? .14 : .083;
@@ -167,7 +175,10 @@ async function verify(page,id) {
     const page=await browser.newPage({hasTouch:true});const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('favicon.ico'))errors.push(r.status()+' '+r.url());});
-    for(const id of ids) await verify(page,id);
+    for(const id of ids) {
+      await verify(page,id);
+      if(id==='sawyer')await verify(page,id,2);
+    }
     assert.deepEqual(errors,[]);
     console.log('All four arm scenes passed');
   } finally {await browser.close();}

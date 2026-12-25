@@ -49,7 +49,7 @@ def prepare_page(path: Path) -> None:
         if KIT not in target.parents or not target.is_file():
             raise FileNotFoundError(target)
         # Revalidate UI and task changes without invalidating the large vendor bundles.
-        if not url.startswith(('vendor/', 'assets/', '../vendor/', '../assets/')):
+        if url == 'assets/piper-model.js' or not url.startswith(('vendor/', 'assets/', '../vendor/', '../assets/')):
             version = hashlib.sha256(target.read_bytes()).hexdigest()[:10]
             url += '?v=' + version
         return f'{attr}="{url}"'
@@ -59,20 +59,21 @@ def prepare_page(path: Path) -> None:
 
 
 def main() -> None:
-    # robots.js handles Panda single. The other pages share one script, loaded
-    # from the Panda directory regardless of which console is currently open.
-    rewrite_js(PANDA / 'robots.js', [(SERVER_ROUTES,
-        "{ panda: './', panda_dual: 'dual/', piper: '../../Piper/web_wasm/', piper_dual: '../../Piper/web_wasm/dual.html' }")])
+    # The shared studio script provides routes to robots.js on all Wasm pages.
     rewrite_js(PANDA / 'studio.js', [
         ('const routes = ' + SERVER_ROUTES + ';', """const studio = new URL('./', document.currentScript.src);
-  const routes = {
+  const localServer = studio.pathname === '/';
+  const routes = localServer ? {
+    panda: '/', panda_dual: '/panda-dual/',
+    piper: '/piper-wasm/single/', piper_dual: '/piper-wasm/dual/?dual=1',
+  } : {
     panda: studio, panda_dual: new URL('dual/', studio),
     piper: new URL('../../Piper/web_wasm/', studio),
     piper_dual: new URL('../../Piper/web_wasm/dual.html', studio),
   };"""),
         ('<div class="brand">', '<a class="brand" aria-label="返回仿真首页">'),
         ('<h1>Skydive</h1></div>', '<h1>Skydive</h1></a>'),
-        ('document.body.prepend(bar);', "bar.querySelector('.brand').href = new URL('../../../', studio);\n    document.body.prepend(bar);"),
+        ('document.body.prepend(bar);', "bar.querySelector('.brand').href = new URL(localServer ? '/gallery/' : '../../../', studio);\n    document.body.prepend(bar);"),
     ])
     css = PANDA / 'studio.css'
     rule = '.topbar a.brand { color: inherit; text-decoration: none; }'

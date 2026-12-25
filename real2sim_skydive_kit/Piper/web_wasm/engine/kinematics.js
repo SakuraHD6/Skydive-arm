@@ -1,4 +1,4 @@
-/* Piper FK/IK from the original six-axis MJCF. Angles are radians, length metres. */
+/* Piper FK/IK from the AgileX V100 URDF. Angles are radians, length metres. */
 (function (root) {
   'use strict';
   const M = root.PiperModel;
@@ -37,18 +37,20 @@
     return normalizeQ(q);
   };
   const transform = (pose, local) => ({p:add(pose.p,rotate(pose.q,local.p||[0,0,0])),q:normalizeQ(mul(pose.q,local.q||[1,0,0,0]))});
-  function fk(q, gap=70, base=[0,0,0]) {
+  function fk(q, gap=M.maxGap, base=[0,0,0]) {
     const poses={}, links=[];
     let pose={p:base.slice(),q:[1,0,0,0]};
     for(let i=0;i<bodies.length;i++) {
       const b=bodies[i];
-      pose=transform(pose,{p:b.pos,q:b.quat});
+      pose=transform(b.parent ? poses[b.parent] : pose,{p:b.pos,q:b.quat});
       if(i>0&&i<7) pose=transform(pose,{q:rotVec(scale(b.joints[0].axis,q[i-1]))});
-      if(i>=7){const joint=b.joints[0],travel=i===7?gap/2000:-gap/2000;;if(joint.type==='slide')pose=transform(pose,{p:scale(joint.axis,travel)});else pose=transform(pose,{q:rotVec(scale(joint.axis,travel))});}
+      if(i>=7){const joint=b.joints[0],travel=i===7?gap/2000:-gap/2000;if(joint.type==='slide')pose=transform(pose,{p:scale(joint.axis,travel)});else pose=transform(pose,{q:rotVec(scale(joint.axis,travel))});}
       poses[bodies[i].name||names[i]]={p:pose.p.slice(),q:pose.q.slice()};
       links.push({p:pose.p.slice(),q:pose.q.slice()});
     }
-    const flange=poses.link6;
+    // The operator frame uses Y across the jaws. The V100 URDF uses X.
+    // Leave all render frames in URDF coordinates and rotate only the tool frame.
+    const flange=transform(poses.link6,{q:rotVec([0,0,-Math.PI/2])});
     const tcp={p:add(flange.p,rotate(flange.q,[0,0,0.105])),q:flange.q.slice()};
     return {links,base:poses.base_link,hand:flange,left:poses.link7,right:poses.link8,tcp};
   }
@@ -97,7 +99,7 @@
     };
     for (let k = 0; k < 240; k++) {
       const error = poseError(q, target);
-      if (error.posNorm < 0.00035 && error.rotNorm < 0.002) return q;
+      if (error.posNorm < 0.000025 && error.rotNorm < 0.00015) return q;
       const J = jac(q), A = Array.from({ length: 6 }, () => Array(6).fill(0));
       for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
         for (let j = 0; j < 3; j++) A[r][c] += J[r].lin[j] * J[c].lin[j] + 0.3025 * J[r].ang[j] * J[c].ang[j];

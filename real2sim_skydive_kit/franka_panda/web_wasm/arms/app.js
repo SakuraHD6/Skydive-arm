@@ -11,6 +11,8 @@
   $('loading').textContent='正在加载 '+title+'…';
   const status=text=>{$('lastAction').textContent=text;};
   const feeds=document.querySelector('.feeds');
+  const slot2=key==='sawyer' && new URLSearchParams(location.search).get('slot')==='2';
+  const modelKey=slot2?'sawyer_slot2':key;
   const version=new URL(document.currentScript.src).search;
   for (const side of dual?['left','right']:['left']) {
     feeds.insertAdjacentHTML('beforeend','<div class="feed '+side+'"><canvas aria-label="腕部相机"></canvas>'+
@@ -19,13 +21,24 @@
   }
   if(!dual) feeds.insertAdjacentHTML('beforeend','<section class="telemetry panel"><h2>'+ArmStudio.icon('target')+'工作台坐标 <small>mm</small></h2><table><thead><tr><th>位置</th><th>X</th><th>Y</th><th>Z</th></tr></thead><tbody></tbody></table></section>');
   async function resource(path, method) {
-    const response=await fetch('models/'+path+(/\.(xml|scene\.json)$/.test(path)?version:''));
+    const response=await fetch('models/'+path+version);
     if (!response.ok) throw Error('模型资源加载失败 '+path);
     return response[method]();
   }
   const base=key.replace('_dual','');
-  const [mj,xml,config,library,bytes]=await Promise.all([loadPhysicsEngine(),resource(key+'.xml','text'),
-    resource(key+'.scene.json','json'),resource(base+'.json','json'),resource(base+'.bin','arrayBuffer')]);
+  const [mj,xml,config,library,bytes]=await Promise.all([loadPhysicsEngine(),resource(modelKey+'.xml','text'),
+    resource(modelKey+'.scene.json','json'),resource(base+'.json','json'),resource(base+'.bin','arrayBuffer')]);
+  if (config.slot) {
+    const selector=$('mount');
+    selector.hidden=false;
+    selector.value=String(config.slot);
+    selector.onchange=()=>{
+      const url=new URL(location.href);
+      url.searchParams.set('slot',selector.value);
+      location.assign(url);
+    };
+    $('instruction').textContent=slot2?'第二槽最小间距 15.5 mm，抓取 48 mm 积木。':'第一槽可完全闭合，抓取 32 mm 积木。';
+  }
   const sim=createArmSimulation(mj,xml,config);
   const view=createArmView(sim,library,bytes,[...feeds.querySelectorAll('canvas')]);
   const names={main:'主视角',head:'头部视角',Lwrist:'左腕相机',Rwrist:'右腕相机',wrist:'腕部相机'};
@@ -123,7 +136,7 @@
       const panel=$('panels').children[i], q=sim.values(arm);
       const xyz=mm(sim.tcp(arm).toArray());
       panel.querySelector('small').textContent='XYZ  '+xyz.join('   ')+' mm';
-      panel.querySelector('output').textContent=Math.max(0,Math.round(sim.gap(arm)*1000))+' mm';
+      panel.querySelector('output').textContent=Number(Math.max(0,sim.gap(arm)*1000).toFixed(1))+' mm';
       const target=arm.goal[arm.joints.length];
       panel.querySelector('input').value=Math.round(100*(target-arm.closed[0])/(arm.opened[0]-arm.closed[0]));
       if(joints) panel.querySelectorAll('.jogs span').forEach((s,j)=>{s.textContent='J'+(j+1)+'  '+(q[j]*degrees).toFixed(1)+'°';});

@@ -102,8 +102,9 @@ window.createArmSimulation = function (mj, xml, config) {
   let sequence = [], remaining = 0;
   function move(a, goal, duration) {
     const start = current(a);
-    const length = Math.max(...a.joints.map((_,i) => Math.abs(goal[i]-start[i])));
-    a.motion = {start, elapsed:0, duration:Math.max(duration ?? 130,Math.ceil(length*640))};
+    // A smoothstep ramp peaks at 1.5 times its average speed.
+    const minimum=Math.max(...a.joints.map((_,i)=>Math.abs(goal[i]-start[i])*(a.speeds ? 1500/a.speeds[i] : 640)));
+    a.motion = {start, elapsed:0, duration:Math.max(duration ?? 130,Math.ceil(minimum))};
     a.goal = goal;
   }
   function joint(a,i,angle,duration) {
@@ -113,6 +114,7 @@ window.createArmSimulation = function (mj, xml, config) {
     move(a,goal,duration);return true;
   }
   function setOpening(a,fraction) {
+    fraction=Math.min(1,Math.max(0,fraction));
     const fingers=a.closed.map((v,i)=>v+(a.opened[i]-v)*fraction);
     move(a,a.goal.slice(0,a.joints.length).concat(fingers),300);
   }
@@ -147,7 +149,7 @@ window.createArmSimulation = function (mj, xml, config) {
       if (remaining===0 && sequence.length) {
         const [pose,close,ms]=sequence.shift();
         for (const a of arms) move(a, a.poses[pose].concat(close ? a.closed : a.opened),ms);
-        remaining=ms+140;
+        remaining=Math.max(...arms.map(a=>a.motion.duration))+140;
       }
       for (const a of arms) {
         const m=a.motion;

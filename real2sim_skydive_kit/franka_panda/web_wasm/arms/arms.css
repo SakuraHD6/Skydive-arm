@@ -21,7 +21,9 @@
 .workbench #panels h2 {display:flex;gap:8px;align-items:center}
 .workbench #panels header {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .claw {margin-left:auto;display:flex;align-items:center;gap:6px}
-.claw output {width:5ch;text-align:right;font:13px var(--mono);color:var(--muted);margin-right:4px}
+#mount {background:var(--wash);color:var(--deep);font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px;cursor:pointer}
+#mount[hidden] {display:none}
+.claw output {width:7ch;text-align:right;font:13px var(--mono);color:var(--muted);margin-right:4px}
 .workbench .claw input {width:clamp(72px,8vw,132px);flex:none;touch-action:none}
 .claw button {color:var(--accent);background:var(--tint);padding:7px 16px;font-size:13px}
 .claw button:first-of-type,.claw button:first-of-type:hover {color:white;background:var(--accent)}
