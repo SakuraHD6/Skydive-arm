@@ -116,6 +116,7 @@ class Handler(SimpleHTTPRequestHandler):
         # Use the same eight scene cards and covers as the static site.
         if path in ("/gallery/", "/gallery/index.html"):
             page = (SITE / "index.html").read_text(encoding="utf-8")
+            page = page.replace('src="real2sim_skydive_kit/franka_panda/web_wasm/locale.js', 'src="/locale.js')
             for source, route in (("franka_panda/web_wasm/dual/", "/panda-dual/"),
                                   ("franka_panda/web_wasm/", "/"),
                                   ("Piper/web_wasm/dual.html", "/piper-wasm/dual/?dual=1"),

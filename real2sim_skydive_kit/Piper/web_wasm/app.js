@@ -1,12 +1,13 @@
 /* Piper single-arm and reference-style dual-arm browser controls. */
 (async () => {
   'use strict';
+  const ui = ArmStudio.ui;
   const $ = (id) => document.getElementById(id);
   let count = 0;
   let sim, side = 'single', busy = true, frame = 'world', mm = 20, deg = 5, swapped = false;
   const pose = [], jointRows = [];
   const axes = [['X', '前后'], ['Y', '左右'], ['Z', '上下'], ['Rx', '滚转'], ['Ry', '俯仰'], ['Rz', '偏航']];
-  function busySet(v) { busy = v; document.querySelectorAll('button,input').forEach(b => { b.disabled = v; }); $('busyToast').classList.toggle('show', v); }
+  function busySet(v) { busy = v; document.querySelectorAll('button:not(.language-switch button),input').forEach(b => { b.disabled = v; }); $('busyToast').classList.toggle('show', v); }
   const jog = ArmStudio.jogControls();
   function bindJog(el, action, label) {
     jog.bind(el, 'single', () => !busy && !!sim && execute(action, label));
@@ -17,13 +18,13 @@
     try { execute(fn, label); } finally { busySet(false); }
   }
   function execute(fn, label) {
-    $('warning').textContent = '';
+    ui.text($('warning'), '');
     try {
-      fn(); $('lastAction').textContent = label;
+      fn(); ui.text($('lastAction'), label);
       $('actionCount').textContent = String(label === '重置场景' ? (count = 0) : ++count);
       return true;
     }
-    catch (e) { $('warning').textContent = e.message; $('lastAction').textContent = '动作未执行'; return false; }
+    catch (e) { ui.text($('warning'), e.message); ui.text($('lastAction'), '动作未执行'); return false; }
     finally { render(); }
   }
   function render() {
@@ -76,29 +77,30 @@
   }
   function syncJointEye(open) {
     $('jointEye').setAttribute('aria-expanded', String(open));
-    $('jointEye').setAttribute('aria-label', open ? '收起关节角控制' : '展开关节角控制');
-    $('jointEye').title = open ? '收起关节角控制' : '展开关节角控制';
+    ui.attr($('jointEye'), 'aria-label', open ? '收起关节角控制' : '展开关节角控制');
+    ui.attr($('jointEye'), 'title', open ? '收起关节角控制' : '展开关节角控制');
   }
   {
     document.querySelectorAll('[data-frame]').forEach(b => b.onclick = () => { frame = b.dataset.frame; document.querySelectorAll('[data-frame]').forEach(x => x.classList.toggle('active', x === b)); });
-    document.querySelectorAll('[data-grip-delta]').forEach(b => bindJog(b, () => sim.setGripper(side, Math.max(0, Math.min(PiperModel.maxGap, sim.getState().gripperMm + Number(b.dataset.gripDelta)))), b.title));
-    document.querySelectorAll('[data-grip]').forEach(b => b.onclick = () => run(() => sim.setGripper(side, Number(b.dataset.grip)), b.textContent));
+    document.querySelectorAll('[data-grip-delta]').forEach(b => bindJog(b, () => sim.setGripper(side, Math.max(0, Math.min(PiperModel.maxGap, sim.getState().gripperMm + Number(b.dataset.gripDelta)))), b.dataset.gripDelta === '-5' ? '减小 5 mm' : '增大 5 mm'));
+    document.querySelectorAll('[data-grip]').forEach(b => b.onclick = () => run(() => sim.setGripper(side, Number(b.dataset.grip)), b.dataset.grip === '0' ? '闭合' : '张开'));
     $('gripperRange').onchange = () => run(() => sim.setGripper(side, Number($('gripperRange').value)), '调整夹爪');
     $('btnReset').onclick = () => run(() => sim.reset(), '重置场景'); $('btnHold').onclick = () => run(() => sim.hold(), '保持当前姿态');
     $('btnFocus').onclick = () => { document.body.classList.toggle('focus-mode'); $('exitFocus').hidden = !document.body.classList.contains('focus-mode'); ArmStudio.toggleLabel($('btnFocus'), !$('exitFocus').hidden); };
     $('exitFocus').onclick = () => { document.body.classList.remove('focus-mode'); $('exitFocus').hidden = true; ArmStudio.toggleLabel($('btnFocus'), false); };
     document.addEventListener('keydown', e => { if (e.key === 'Escape') $('exitFocus').click(); });
-    $('btnSwap').onclick = () => { swapped = !swapped; sim.view.setCameras(swapped); $('mainLabel').textContent = swapped ? '腕部相机' : '主视角'; $('wristLabel').textContent = swapped ? '主视角' : '腕部相机'; };
+    $('btnSwap').onclick = () => { swapped = !swapped; sim.view.setCameras(swapped); ui.text($('mainLabel'), swapped ? '腕部相机' : '主视角'); ui.text($('wristLabel'), swapped ? '主视角' : '腕部相机'); };
     $('btnRecenter').onclick = () => sim.view.resetView();
     $('btnFullscreen').onclick = async () => { if (document.fullscreenElement) await document.exitFullscreen(); else await $('viewport').requestFullscreen(); };
     $('jointEye').onclick = () => { const closed = $('jointPanel').classList.toggle('closed'); $('controlColumn').classList.toggle('body-hidden', closed); syncJointEye(!closed); };
   }
   syncJointEye(false);
   try {
+    ui.refresh(document.querySelector('main'));
     await PiperGeometryReady;
     sim = createPiperSimulation(await loadPhysicsEngine(), false, render);
     window.piper = Object.freeze({ getState: () => sim.getState(), setJoints: q => sim.setJoints(side, q), moveEE: (d, f) => sim.moveEE(side, d, f), moveTo: p => sim.moveTo(side, p), setGripper: g => sim.setGripper(side, g), reset: () => sim.reset(), selectArm: s => { side = s; return sim.selectArm(s); }, physics: sim.physics, view: sim.view });
-    render(); $('renderStatus').hidden = true; $('lastAction').textContent = '仿真已就绪'; busySet(false);
+    render(); $('renderStatus').hidden = true; ui.text($('lastAction'), '仿真已就绪'); busySet(false);
     document.body.classList.add('ready');
-  } catch (e) { console.error(e); ($('renderStatus').textContent = '加载失败：' + e.message, $('busyToast').classList.remove('show')); }
+  } catch (e) { console.error(e); ui.text($('renderStatus'), '加载失败：' + e.message); $('busyToast').classList.remove('show'); }
 })();

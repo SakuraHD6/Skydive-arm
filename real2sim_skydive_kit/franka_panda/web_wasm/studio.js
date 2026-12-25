@@ -2,6 +2,12 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
+  // Older cached HTML can still load this script without locale.js.
+  const ui = window.ArmLocale || {
+    mount() {}, refresh() {},
+    text(element, value) { if (element.textContent !== value) element.textContent = value; },
+    attr(element, name, value) { element.setAttribute(name, value); },
+  };
   const icons = {
     arm: '<path d="M4 21h11M7 21v-3h5v3M9.5 18l-4-8m1-3L14 4m2.5 2 2 5M16 15v-3l3-1 2 2v3"/><circle cx="5.5" cy="8" r="2.5"/><circle cx="15.5" cy="4.5" r="2.2"/>',
     scene: '<path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/>',
@@ -55,6 +61,7 @@
     };
     document.body.classList.add(dual ? 'dual' : 'single', additions[robot] ? 'workbench' : robot.startsWith('piper') ? 'piper' : 'panda');
     document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)));
+    ui.mount(bar.querySelector('nav'));
   }
   function progress(task) {
     const el = $('taskProgress');
@@ -72,7 +79,9 @@
   }
   function toggleLabel(btn, active) {
     btn.setAttribute('aria-pressed', String(active));
-    btn.title = btn.querySelector('span').textContent = active ? '退出简约' : '简约模式';
+    const label = active ? '退出简约' : '简约模式';
+    ui.attr(btn, 'title', label);
+    ui.text(btn.querySelector('span'), label);
   }
   function jogControls({ready=()=>true,stop=()=>{},interval=110}={}) {
     // One held direction per arm. Do not queue increments faster than physics.
@@ -132,5 +141,5 @@
     }
     return {bind:bindJog,release,releaseAll};
   }
-  window.ArmStudio = Object.freeze({ header, icon, jogControls, progress, toggleLabel, routes, additions });
+  window.ArmStudio = Object.freeze({ ui, header, icon, jogControls, progress, toggleLabel, routes, additions });
 })();

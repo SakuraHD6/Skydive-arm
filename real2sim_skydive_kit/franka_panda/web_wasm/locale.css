@@ -1,0 +1,71 @@
+/* The gallery and the workbench use the same compact two-choice switch. */
+.language-switch, .language-track { display: inline-flex; align-items: center; flex: none; }
+.language-switch { --choice: 44px; gap: 8px; color: #b5cdd5; }
+.language-switch svg { width: 17px; height: 17px; stroke-width: 1.7; }
+.language-track {
+  position: relative; isolation: isolate; padding: 3px; border-radius: 24px;
+  border: 1px solid #ffffff30; background: #081c2780;
+}
+.language-track::before {
+  content: ''; position: absolute; inset: 3px auto 3px 3px; width: var(--choice);
+  border-radius: inherit; background: #65e0ca; box-shadow: 0 1px 4px #071b2438;
+}
+html[lang=en] .language-track::before { transform: translateX(100%); }
+nav .language-switch button {
+  position: relative; width: var(--choice); height: 28px; padding: 0; margin: 0;
+  font: inherit; font-size: 12px; font-weight: 650; line-height: 1; letter-spacing: .02em;
+  color: #bed4dc; border-radius: inherit; border: none; background: transparent; cursor: pointer;
+  touch-action: manipulation;
+}
+nav .language-switch button:hover { color: white; background: #ffffff0e; }
+nav .language-switch button[aria-pressed=true] { color: #092d32; background: transparent; }
+nav .language-switch button:focus-visible { outline: 2px solid white; outline-offset: 1px; }
+@media (prefers-reduced-motion: no-preference) {
+  .language-track::before { transition: transform .2s cubic-bezier(.22,.8,.32,1); }
+  nav .language-switch button { transition: color .15s; }
+}
+.topbar .language-switch { margin-left: 12px; }
+@media (max-width: 1260px) {
+  .topbar .mode-badge { display: none; }
+  .topbar nav { margin-left: auto; }
+}
+@media (max-width: 1050px) {
+  .topbar nav > button { width: 35px; padding: 0; }
+  .topbar nav > button span { display: none; }
+  .topbar .language-switch { margin-left: 5px; }
+}
+@media (max-width: 900px) {
+  .topbar .language-switch svg { display: none; }
+  .topbar .language-switch { --choice: 39px; }
+}
+@media (max-width: 760px) {
+  .topbar nav #btnReset span { display: block; }
+  .topbar select { padding-left: 8px; padding-right: 21px; }
+  .topbar label svg:last-child { right: 5px; }
+}
+@media (max-width: 480px) {
+  .language-switch svg { display: none; }
+  .language-switch { --choice: 39px; }
+  nav.wrap { gap: 12px; }
+  nav.wrap a[href="#controls"] { font-size: 0; gap: 0; padding: 6px 2px; }
+  nav.wrap a[href="#controls"] svg { display: block; }
+  .filters { display: flex; }
+  .filters button { flex: 1; padding-inline: 4px; white-space: nowrap; }
+  .topbar nav #btnReset { width: 35px; padding: 0; margin-left: 0; }
+  .topbar nav #btnReset span { display: none; }
+  .topbar nav > button { width: 33px; }
+  .topbar .language-switch { margin-left: 3px; }
+  .topbar .brand h1 { font-size: 17px; }
+  html[lang=en] .topbar .selectors { grid-template-columns: 1.35fr 1fr; }
+  html[lang=en] .topbar select { font-size: 12.5px; }
+  html[lang=en] .workbench #bar .status { flex-shrink: 1; min-width: 0; }
+  html[lang=en] .workbench #lastAction { white-space: normal; text-align: right; }
+}
+@media (max-width: 359px) {
+  nav.wrap { gap: 8px; }
+  .topbar .brand h1 { display: none; }
+  html[lang=en] .topbar select { font-size: 11.5px; }
+}
+@media (forced-colors: active) {
+  nav .language-switch button[aria-pressed=true] { outline: 2px solid Highlight; }
+}

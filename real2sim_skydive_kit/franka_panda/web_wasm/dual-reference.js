@@ -2,6 +2,7 @@
  * adapter so Panda and Piper share one layout. Physics stays robot-specific. */
 (function (root) {
   'use strict';
+  const ui = ArmStudio.ui;
   const $ = (id) => document.getElementById(id);
   const sides = ['left', 'right'], names = { left: '左臂', right: '右臂' };
   const axes = ['X', 'Y', 'Z', 'Rx', 'Ry', 'Rz'];
@@ -42,7 +43,7 @@
       const open = $('jointPanels').hidden;
       $('jointPanels').hidden = !open;
       $('jointEye').setAttribute('aria-expanded', String(open));
-      $('jointEye').setAttribute('aria-label', open ? '收起关节角控制' : '展开关节角控制');
+      ui.attr($('jointEye'), 'aria-label', open ? '收起关节角控制' : '展开关节角控制');
     };
     const jointRows = [], jointJog = ArmStudio.jogControls();
     for (const side of sides) {
@@ -86,7 +87,7 @@
     if (adapter.hideShuffle) $('shuffleTask').hidden = true;
     function warn(error) {
       clearTimeout(timer);
-      $('message').textContent = error.message || String(error);
+      ui.text($('message'), error.message || String(error));
       $('message').hidden = false;
       timer = setTimeout(() => { $('message').hidden = true; }, 2200);
     }
@@ -229,8 +230,8 @@
       $('task').value = state.sceneId;
       const title = scenes.find(s => s.id === state.sceneId)?.title || '';
       const instruction = state.instruction || state.task?.instruction || '';
-      if ($('taskTitle').textContent !== title) $('taskTitle').textContent = title;
-      if ($('instruction').textContent !== instruction) $('instruction').textContent = instruction;
+      ui.text($('taskTitle'), title);
+      ui.text($('instruction'), instruction);
       if (robot === 'piper_dual') $('successBadge').hidden = !state.task?.success;
       for (const side of sides) {
         const { gripperMm: width, tcp } = state[side], { slider, out, sliding } = indicators[side];
@@ -259,9 +260,10 @@
     $('shuffleTask').onclick = () => change(() => adapter.randomize(api));
     function fatal(e) {
       stop(); main.inert = true;
-      $('busy').textContent = '仿真无法运行，建议用最新版 Chrome 打开。' + e.message;
+      ui.text($('busy'), '仿真无法运行，建议用最新版 Chrome 打开。' + e.message);
       $('busy').hidden = false; console.error(e);
     }
+    ui.refresh();
     main.inert = true;
     (async () => {
       api = await adapter.create(render, fatal);

@@ -68,7 +68,7 @@ button.scene-choice:hover { color: var(--accent); }
 .scene-tools { margin-left:auto; }
 .scene-tools:has(#shuffleTask[hidden]) { display:none; }
 #shuffleTask { background:white; border:1px solid var(--border); padding: 6px 11px; font-size: 13px; }
-#shuffleTask::after { content:'随机布局'; }
+#shuffleTask::after { content:attr(aria-label); }
 .metric, .scene-tools { white-space:nowrap; flex:none; }
 .metric { margin-left:auto; font-size:13px; gap:12px; color:var(--muted); }
 .metric b { font: 600 16px/1 var(--mono); color:var(--accent); }
@@ -243,6 +243,10 @@ kbd { background:#ffffff20; padding:2px 5px; border-radius:4px; }
   .pair b { grid-area: 1 / 1 / auto / -1; flex-direction:row; justify-content:center; gap:5px; font-size:14px; }
   .dual #panels .panel { gap:8px; }
 }
+@media(max-width:1020px) {
+  .single .axis-row { grid-template-columns:1fr 1fr; grid-template-rows:26px 36px; height:auto; }
+  .axis-row>span { grid-area:1 / 1 / auto / -1; flex-direction:row; justify-content:center; gap:6px; }
+}
 @media(max-width:900px) {
   :root { --gap:10px; --edge:12px; --radius:12px; }
   .topbar button { width:35px; padding:0; }
@@ -259,8 +263,6 @@ kbd { background:#ffffff20; padding:2px 5px; border-radius:4px; }
   .single #bar .count { display:none; }
   .dual .feeds { grid-template-columns:1fr 1fr; grid-template-rows:minmax(310px,1fr) clamp(165px,24vw,226px); flex-basis:clamp(480px,65vw,580px); }
   .dual .primary { grid-column:1 / -1; grid-row:auto; }
-  .single .axis-row { grid-template-columns:1fr 1fr; grid-template-rows:26px 36px; height:auto; }
-  .axis-row>span { grid-area:1 / 1 / auto / -1; flex-direction:row; justify-content:center; gap:6px; }
   .single .step { gap:2px; }
   .single .step button { min-width:25px; padding:0 3px; }
   .single .step output { min-width:45px; font-size:12px; }

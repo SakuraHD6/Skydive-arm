@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
   <meta name="theme-color" content="#112631">
   <title>Skydive · 机械臂仿真</title>
   <meta name="description" content="在浏览器里操作 Sawyer、SO-101、XLeRobot、Franka Panda 和 AgileX Piper，体验单臂抓取与双臂协作。">
@@ -31,7 +32,7 @@
     h1 { font-size: clamp(25px, 3vw, 32px); line-height: 1.35; letter-spacing: -.03em; }
     .intro p, .card p, dd, footer { color: var(--muted); }
     .intro p { margin-top: 6px; }
-    .engine { gap: 8px; color: var(--teal); font-weight: 600; font-size: 14px; }
+    .engine { white-space: nowrap; gap: 8px; color: var(--teal); font-weight: 600; font-size: 14px; }
     .grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
     .filters { display: inline-flex; margin-bottom: 18px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: white; }
     .filters button { border: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); background: transparent; padding: 6px 20px; border-radius: 9px; cursor: pointer; }
@@ -76,6 +77,8 @@
       dd + dt { margin-top: 8px; }
     }
   </style>
+  <link rel="stylesheet" href="real2sim_skydive_kit/franka_panda/web_wasm/locale.css?v=611923f2c1ba">
+  <script defer src="real2sim_skydive_kit/franka_panda/web_wasm/locale.js?v=70c3bde44de2"></script>
 </head>
 <body>
   <svg aria-hidden="true" style="position:absolute;width:0;height:0">
@@ -85,7 +88,7 @@
   <header>
     <nav class="wrap" aria-label="主导航">
       <div class="brand"><span class="mark"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21h11M7 21v-3h5v3M9.5 18l-4-8m1-3L14 4m2.5 2 2 5M16 15v-3l3-1 2 2v3"/><circle cx="5.5" cy="8" r="2.5"/><circle cx="15.5" cy="4.5" r="2.2"/></svg></span>Skydive</div>
-      <a href="#controls"><svg aria-hidden="true"><use href="#guide"/></svg>操作指南</a>
+      <a href="#controls" title="操作指南" aria-label="操作指南"><svg aria-hidden="true"><use href="#guide"/></svg>操作指南</a>
       <a href="https://github.com/SakuraHD6/Skydive-arm">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6H7m11 0v11"/></svg></a>
     </nav>
   </header>

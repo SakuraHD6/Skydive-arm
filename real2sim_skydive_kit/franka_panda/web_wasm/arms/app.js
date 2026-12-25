@@ -1,15 +1,16 @@
 'use strict';
 (async function() {
+  const ui=ArmStudio.ui;
   const $=id=>document.getElementById(id);
   const requested=new URLSearchParams(location.search).get('robot');
   const key=Object.hasOwn(ArmStudio.additions,requested)?requested:'sawyer';
   const dual=key.endsWith('_dual'), xle=key==='xle_dual';
   ArmStudio.header(key,$('sceneSelect'));
   const title=ArmStudio.additions[key];
-  document.title='Skydive · '+title;
-  $('instruction').textContent=(xle?'底盘已固定。':'')+(dual?'左右臂分别将积木放到同色标记内。':'夹起积木，放到桌面的绿色标记内。');
-  $('loading').textContent='正在加载 '+title+'…';
-  const status=text=>{$('lastAction').textContent=text;};
+  ui.text(document.querySelector('title'), 'Skydive · '+title);
+  ui.text($('instruction'), (xle?'底盘已固定。':'')+(dual?'左右臂分别将积木放到同色标记内。':'夹起积木，放到桌面的绿色标记内。'));
+  ui.text($('loading'), '正在加载 '+title+'…');
+  const status=text=>{ui.text($('lastAction'), text);};
   const feeds=document.querySelector('.feeds');
   const slot2=key==='sawyer' && new URLSearchParams(location.search).get('slot')==='2';
   const modelKey=slot2?'sawyer_slot2':key;
@@ -19,7 +20,14 @@
       '<span class="badge"><b></b><span></span></span><button class="swap-btn" title="与主画面交换" aria-label="与主画面交换">'+
       '<svg viewBox="0 0 24 24"><path d="M3 8h18l-4-4M21 16H3l4 4"/></svg></button></div>');
   }
-  if(!dual) feeds.insertAdjacentHTML('beforeend','<section class="telemetry panel"><h2>'+ArmStudio.icon('target')+'工作台坐标 <small>mm</small></h2><table><thead><tr><th>位置</th><th>X</th><th>Y</th><th>Z</th></tr></thead><tbody></tbody></table></section>');
+  if(!dual) {
+    const rows=['夹爪','积木','目标'].map(name=>'<tr><td>'+name+'</td><td></td><td></td><td></td></tr>');
+    feeds.insertAdjacentHTML('beforeend','<section class="telemetry panel"><h2>'+ArmStudio.icon('target')+
+      '工作台坐标 <small>mm</small></h2><table><thead><tr><th>位置</th><th>X</th><th>Y</th><th>Z</th></tr></thead>'+
+      '<tbody>'+rows.join('')+'</tbody></table></section>');
+  }
+  const positions=feeds.querySelectorAll('tbody td:not(:first-child)');
+  ui.refresh(feeds);
   async function resource(path, method) {
     const response=await fetch('models/'+path+version);
     if (!response.ok) throw Error('模型资源加载失败 '+path);
@@ -46,7 +54,7 @@
       url.searchParams.set('slot',selector.value);
       location.assign(url);
     };
-    $('instruction').textContent=slot2?'第二槽最小间距 15.5 mm，抓取 48 mm 积木。':'第一槽可完全闭合，抓取 32 mm 积木。';
+    ui.text($('instruction'), slot2?'第二槽最小间距 15.5 mm，抓取 48 mm 积木。':'第一槽可完全闭合，抓取 32 mm 积木。');
   }
   const sim=createArmSimulation(mj,xml,config);
   const view=createArmView(sim,library,bytes,[...feeds.querySelectorAll('canvas')]);
@@ -54,11 +62,11 @@
   function labels() {
     feeds.querySelectorAll('.badge').forEach((badge,i)=>{
       const name=view.order[i], side=dual&&name.endsWith('wrist')&&i>0;
-      badge.querySelector('b').textContent=side?name[0]:names[name];
-      if(i) badge.querySelector('span').textContent=side?names[name]:'';
+      ui.text(badge.querySelector('b'),side?name[0]:names[name]);
+      if(i) ui.text(badge.querySelector('span'),side?names[name]:'');
       badge.closest('.feed').classList.toggle('right',name==='Rwrist');
     });
-    $('head').textContent=view.order.includes('head')?'主视角':'头部视角';
+    ui.text($('head'), view.order.includes('head')?'主视角':'头部视角');
   }
   labels();
   document.querySelectorAll('.swap-btn').forEach((b,i)=>b.onclick=()=>{view.swap(i+1);labels();});
@@ -109,7 +117,7 @@
       };
       panel.querySelectorAll('.claw button').forEach((b,i)=>b.onclick=()=>{
         release(arm);
-        if(sim.playing)sim.hold();sim.grip(arm,i===0);wake(b.textContent+'夹爪');
+        if(sim.playing)sim.hold();sim.grip(arm,i===0);wake(i===0?'夹紧夹爪':'张开夹爪');
       });
       const row=panel.querySelector('.jogs');
       labels.forEach((label,i)=>{
@@ -129,6 +137,7 @@
         row.append(cell);
       });
       if(!joints && n===5) row.insertAdjacentHTML('beforeend','<small>5 轴 · 夹爪独立</small>');
+      ui.refresh(panel);
       $('panels').append(panel);
     }
     readouts();
@@ -150,8 +159,11 @@
       panel.querySelector('input').value=Math.round(100*(target-arm.closed[0])/(arm.opened[0]-arm.closed[0]));
       if(joints) panel.querySelectorAll('.jogs span').forEach((s,j)=>{s.textContent='J'+(j+1)+'  '+(q[j]*degrees).toFixed(1)+'°';});
       if(!dual) {
-        const rows=[['夹爪',...xyz],['积木',...mm(sim.position(arm.block).toArray())],['目标',...mm([...arm.goalPoint.slice(0,2),config.size])]];
-        feeds.querySelector('tbody').innerHTML=rows.map(row=>'<tr><td>'+row.join('</td><td>')+'</td></tr>').join('');
+        const values=[...xyz,...mm(sim.position(arm.block).toArray()),...mm([...arm.goalPoint.slice(0,2),config.size])];
+        positions.forEach((cell,j)=>{
+          const value=String(values[j]);
+          if(cell.textContent!==value)cell.textContent=value;
+        });
       }
     });
   }
@@ -161,7 +173,7 @@
     const dt=Math.min(64,Math.max(0,Math.round(time-last)));last=time;
     sim.advance(dt);
     if (wasPlaying!==sim.playing) {
-      $('demo').textContent=sim.playing?'停止演示':'演示抓取';
+      ui.text($('demo'), sim.playing?'停止演示':'演示抓取');
       if(wasPlaying&&sim.success()) wake('积木已归位');
       wasPlaying=sim.playing;
     }
@@ -176,5 +188,5 @@
   view.render(true);$('loading').hidden=true;document.body.classList.add('ready');
   window.armLab={sim,view};wake('点按微调，长按连续移动');requestAnimationFrame(frame);
 })().catch(error=>{
-  console.error(error);document.getElementById('loading').textContent='无法启动仿真，请刷新页面或启用 WebGL。';
+  console.error(error);ArmStudio.ui.text(document.getElementById('loading'),'无法启动仿真，请刷新页面或启用 WebGL。');
 });

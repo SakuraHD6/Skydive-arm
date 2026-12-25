@@ -1,6 +1,7 @@
 /* Panda browser console. Physics and both camera images stay on this device. */
 (async () => {
   'use strict';
+  const ui = ArmStudio.ui;
   const $ = (id) => document.getElementById(id);
   const rad = Math.PI / 180;
   const limits = PandaKinematics.limits.map((pair) => pair.map((v) => v / rad));
@@ -36,10 +37,10 @@
   }
   function setBusy(value, label = '') {
     busy = value;
-    document.querySelectorAll('button').forEach((el) => { el.disabled = value; });
+    document.querySelectorAll('button:not(.language-switch button)').forEach((el) => { el.disabled = value; });
     $('gripperRange').disabled = value;
     document.querySelectorAll('.joint-row input').forEach((el) => { el.disabled = value; });
-    $('busyToast').textContent = label ? `正在执行：${label}` : '执行浏览器 MuJoCo 仿真中…';
+    ui.text($('busyToast'), label ? `正在执行：${label}` : '执行浏览器 MuJoCo 仿真中…');
     $('busyToast').classList.toggle('show', value);
   }
   async function run(fn, label = '') {
@@ -49,7 +50,7 @@
     try { execute(fn, label); } finally { setBusy(false); }
   }
   function execute(fn, label) {
-    $('warning').textContent = '';
+    ui.text($('warning'), '');
     try {
       const result = fn();
       count += 1;
@@ -58,19 +59,19 @@
       view.draw();
       return true;
     } catch (error) {
-      $('warning').textContent = `⚠ ${error.message}`;
+      ui.text($('warning'), `⚠ ${error.message}`);
       lastAction = '动作未执行，请调整目标';
       return false;
     } finally {
       $('actionCount').textContent = String(count);
-      $('lastAction').textContent = lastAction;
+      ui.text($('lastAction'), lastAction);
     }
   }
   function render(s) {
     if (!s) return;
     state = s;
-    $('taskTitle').textContent = s.sceneTitle;
-    $('instruction').textContent = s.instruction;
+    ui.text($('taskTitle'), s.sceneTitle);
+    ui.text($('instruction'), s.instruction);
     for (const option of $('taskList').children) option.setAttribute('aria-pressed', String(option.dataset.id === s.sceneId));
     [...s.tcp.positionMm, ...s.tcp.rpyDeg].forEach((value, i) => { poseRows[i].textContent = value.toFixed(1); });
     jointRows.forEach((row, i) => {
@@ -80,7 +81,7 @@
     });
     $('gripperWidth').textContent = `${s.gripperMm.toFixed(1)} mm`;
     if (document.activeElement !== $('gripperRange')) $('gripperRange').value = s.gripperMm;
-    $('goalError').textContent = s.task ? `${s.task.goalErrorMm.toFixed(1)} mm` : '观察两路画面';
+    ui.text($('goalError'), s.task ? `${s.task.goalErrorMm.toFixed(1)} mm` : '观察两路画面');
     $('successBadge').hidden = !s.task?.success;
     $('taskChoice').classList.toggle('task-done', !!s.task?.success);
     $('sceneSelect').value = s.sceneId;
@@ -142,9 +143,9 @@
     frame = el.dataset.frame;
     document.querySelectorAll('[data-frame]').forEach((b) => b.classList.toggle('active', b === el));
   }));
-  document.querySelectorAll('[data-grip]').forEach((el) => el.addEventListener('click', () => run(() => api.setGripper(Number(el.dataset.grip)), el.textContent)));
+  document.querySelectorAll('[data-grip]').forEach((el) => el.addEventListener('click', () => run(() => api.setGripper(Number(el.dataset.grip)), el.dataset.grip === '0' ? '闭合' : '张开')));
   document.querySelectorAll('[data-grip-delta]').forEach((el) => bindJog(el,
-    () => api.setGripper(Math.max(0, Math.min(80, state.gripperMm + Number(el.dataset.gripDelta)))), el.title));
+    () => api.setGripper(Math.max(0, Math.min(80, state.gripperMm + Number(el.dataset.gripDelta)))), el.dataset.gripDelta === '-5' ? '减小 5 mm' : '增大 5 mm'));
   $('gripperRange').addEventListener('change', () => run(() => api.setGripper(Number($('gripperRange').value)), '调整夹爪开度'));
   $('jointEye').addEventListener('click', () => {
     const open = $('jointPanel').classList.contains('closed');
@@ -154,8 +155,8 @@
   });
   function syncJointEye(open) {
     $('jointEye').setAttribute('aria-expanded', String(open));
-    $('jointEye').setAttribute('aria-label', open ? '收起关节角控制' : '展开关节角控制');
-    $('jointEye').title = open ? '收起关节角控制' : '展开关节角控制';
+    ui.attr($('jointEye'), 'aria-label', open ? '收起关节角控制' : '展开关节角控制');
+    ui.attr($('jointEye'), 'title', open ? '收起关节角控制' : '展开关节角控制');
   }
   function focus(enabled) {
     document.body.classList.toggle('focus-mode', enabled);
@@ -175,7 +176,7 @@
     else if (!$('taskList').hidden) taskMenu(false);
     manual?.stop();
   });
-  $('btnHold').addEventListener('click', () => { jog.releaseAll(); manual?.stop(); lastAction = '保持当前关节与夹爪'; $('lastAction').textContent = lastAction; });
+  $('btnHold').addEventListener('click', () => { jog.releaseAll(); manual?.stop(); lastAction = '保持当前关节与夹爪'; ui.text($('lastAction'), lastAction); });
   $('btnReset').addEventListener('click', () => run(() => { count = -1; return api.reset(); }, '重置当前任务'));
   $('btnRecenter').addEventListener('click', () => { view?.resetView(); view?.draw(); });
   $('btnGrid').addEventListener('click', () => {
@@ -186,14 +187,14 @@
   $('btnSwap').addEventListener('click', () => {
     swapped = !swapped;
     view?.setCameras(swapped, !swapped);
-    $('mainLabel').textContent = swapped ? '腕部相机' : '主视角';
-    $('wristLabel').textContent = swapped ? '主视角' : '腕部相机';
+    ui.text($('mainLabel'), swapped ? '腕部相机' : '主视角');
+    ui.text($('wristLabel'), swapped ? '主视角' : '腕部相机');
   });
   $('btnFullscreen').addEventListener('click', async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await $('viewport').requestFullscreen();
-    } catch (error) { $('warning').textContent = `⚠ ${error.message}`; }
+    } catch (error) { ui.text($('warning'), `⚠ ${error.message}`); }
   });
   function taskMenu(open) {
     $('taskList').hidden = !open;
@@ -213,15 +214,16 @@
     view?.setCameras(swapped, !swapped && !enabled);
     if (enabled) {
       dragCleanup = view.dragTCP((delta, coordinates) => {
-        try { manual.moveEE(delta, coordinates); $('warning').textContent = ''; }
-        catch (e) { $('warning').textContent = '⚠ ' + e.message; }
+        try { manual.moveEE(delta, coordinates); ui.text($('warning'), ''); }
+        catch (e) { ui.text($('warning'), '⚠ ' + e.message); }
       }, () => state.tcp.positionMm, () => busy);
-      $('lastAction').textContent = '拖动夹爪平移，按住 Shift 调高度';
-    } else { $('lastAction').textContent = '按钮控制'; manual?.stop(); }
+      ui.text($('lastAction'), '拖动夹爪平移，按住 Shift 调高度');
+    } else { ui.text($('lastAction'), '按钮控制'); manual?.stop(); }
   }
   $('modeDrag').addEventListener('click', () => setControlMode(true));
   $('modeButtons').addEventListener('click', () => setControlMode(false));
   try {
+    ui.refresh(document.querySelector('main'));
     setBusy(true, '加载本地物理引擎');
     const mj = await loadPhysicsEngine();
     ({ api, view, manual } = createSimulation(mj, render));
@@ -240,7 +242,7 @@
       option.append(title, ref);
       option.addEventListener('click', () => {
         taskMenu(false);
-        if (task.id !== state.sceneId) run(() => { count = -1; swapped = false; view.setCameras(false, !dragMode); $('mainLabel').textContent = '主视角'; $('wristLabel').textContent = '腕部相机'; return api.selectScene(task.id); }, `切换至${task.title}`);
+        if (task.id !== state.sceneId) run(() => { count = -1; swapped = false; view.setCameras(false, !dragMode); ui.text($('mainLabel'), '主视角'); ui.text($('wristLabel'), '腕部相机'); return api.selectScene(task.id); }, `切换至${task.title}`);
       });
       $('taskList').append(option);
     }
@@ -248,9 +250,11 @@
       scenes: api.listScenes(),
       currentScene: () => state.sceneId,
       onSceneChange: (id) => {
-        if (id !== state.sceneId && !busy) run(() => { count = -1; swapped = false; view.setCameras(false, !dragMode); $('mainLabel').textContent = '主视角'; $('wristLabel').textContent = '腕部相机'; return api.selectScene(id); }, `切换至${api.listScenes().find((task) => task.id === id)?.title || id}`);
+        if (id !== state.sceneId && !busy) run(() => { count = -1; swapped = false; view.setCameras(false, !dragMode); ui.text($('mainLabel'), '主视角'); ui.text($('wristLabel'), '腕部相机'); return api.selectScene(id); }, `切换至${api.listScenes().find((task) => task.id === id)?.title || id}`);
       },
     });
+    ui.refresh($('taskList'));
+    ui.refresh($('sceneSelect'));
     window.panda = Object.freeze({
       getState: () => api.getState(), listScenes: api.listScenes, selectScene: api.selectScene,
       moveEE: api.moveEE, setGripper: api.setGripper, reset: api.reset,
@@ -260,14 +264,14 @@
     $('renderStatus').hidden = true;
     document.body.classList.add('ready');
     lastAction = '仿真已就绪';
-    $('lastAction').textContent = lastAction;
+    ui.text($('lastAction'), lastAction);
     setBusy(false);
     syncJointEye(false);
     view.draw(true);
   } catch (error) {
     console.error(error);
-    $('renderStatus').textContent = '加载失败：请使用支持 WebGL 2 与 WebAssembly 的现代浏览器，并完整保留本目录。';
-    $('warning').textContent = `⚠ ${error.message}`;
+    ui.text($('renderStatus'), '加载失败：请使用支持 WebGL 2 与 WebAssembly 的现代浏览器，并完整保留本目录。');
+    ui.text($('warning'), `⚠ ${error.message}`);
     $('busyToast').classList.remove('show');
   }
 })();

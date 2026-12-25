@@ -18,7 +18,7 @@ PANDA = KIT / 'franka_panda' / 'web_wasm'
 PIPER = KIT / 'Piper' / 'web_wasm'
 PAGES = (PANDA / 'index.html', PANDA / 'dual/index.html',
          PIPER / 'index.html', PIPER / 'dual.html', PANDA / 'arms/index.html')
-SHARED = ('studio.css', 'studio.js', 'dual-reference.js')
+SHARED = ('studio.css', 'studio.js', 'dual-reference.js', 'locale.js', 'locale.css')
 SERVER_ROUTES = "{ panda: '/', panda_dual: '/panda-dual/', piper: '/piper-wasm/single/', piper_dual: '/piper-wasm/dual/?dual=1' }"
 
 
@@ -115,10 +115,11 @@ def main() -> None:
     if rule not in text:
         save(css, text.rstrip() + '\n' + rule + '\n')
     gallery = ROOT / 'index.html'
-    def cover(match):
-        name = match.group(1)
-        return f'src="{name}?v={version(ROOT / name)}"'
-    save(gallery, re.sub(r'src="(docs/[^"?]+[.]webp)(?:[?]v=[a-z0-9]+)?"', cover, gallery.read_text(encoding='utf-8')))
+    def gallery_resource(match):
+        attr, name = match.groups()
+        return f'{attr}="{name}?v={version(ROOT / name)}"'
+    resources = r'(src|href)="(docs/[^"?]+[.]webp|real2sim_skydive_kit/franka_panda/web_wasm/locale[.](?:css|js))(?:[?]v=[a-z0-9]+)?"'
+    save(gallery, re.sub(resources, gallery_resource, gallery.read_text(encoding='utf-8')))
     for page in PAGES:
         prepare_page(page)
 

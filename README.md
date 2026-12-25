@@ -4,6 +4,8 @@
 
 所有场景在浏览器内使用 MuJoCo WebAssembly 计算运动和接触，使用 three.js 渲染。无需连接机械臂。
 
+首页和所有仿真场景右上角均可切换 **中文 / EN**。切换时保留当前任务、姿态和相机视角。浏览器默认显示中文，允许本地存储时会在同一站点记住选择。
+
 | 机型 | 场景 | 夹爪和任务 |
 | --- | --- | --- |
 | Sawyer | 单臂 | Rethink 电动夹爪，可切换两种安装槽位，抓取 32 或 48 mm 积木 |
@@ -37,6 +39,12 @@ python tools/make_static_pages.py
 网格压缩可逆。测试会对照原始浏览器资源检查模型、场景 XML、任务配置和 MuJoCo 二进制。更新封面 PNG 或木纹后用 `node tools/build_images.cjs` 生成 WebP，需要 sharp。修改 Panda 固定照明时同步修改 `tools/bake_panda.cjs` 中的灯光参数，再用 Playwright 和 Chrome 运行 `node tools/bake_panda.cjs` 预计算环境贴图。更换贴图后也要运行 `python tools/make_static_pages.py`。
 
 ## 模型与验证
+
+启动上面的本地服务后，使用 Playwright 和 Chrome 验证双语界面、窄屏布局及切换前后的仿真状态。
+
+~~~bash
+node real2sim_skydive_kit/franka_panda/web_wasm/tests/check_locale.cjs http://127.0.0.1:8770/gallery/
+~~~
 
 - [Sawyer、SO-101 和 XLeRobot 的模型转换与抓取测试](real2sim_skydive_kit/franka_panda/web_wasm/arms/README.md)
 - [Panda 任务与控制测试](real2sim_skydive_kit/franka_panda/README.md)
