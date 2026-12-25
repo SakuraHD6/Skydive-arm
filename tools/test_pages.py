@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from build_pages import ROOT, PANDA, PAGES, References, collect, export, resolve
+from make_static_pages import publication_bytes, version
 
 sys.path.insert(0, str(ROOT))
 from real2sim_skydive_kit.franka_panda.server_wasm import gallery_html
@@ -46,6 +47,17 @@ class DistributionTest(unittest.TestCase):
                 resolve(PANDA / 'index.html', url)
         with self.assertRaises(FileNotFoundError):
             resolve(PANDA / 'index.html', 'missing-file.js')
+
+    def test_windows_checkout(self):
+        with TemporaryDirectory() as tmp:
+            text, binary = Path(tmp) / 'script.js', Path(tmp) / 'pack.bin'
+            text.write_bytes(b'a\nb\n')
+            expected = version(text)
+            for file in (text, binary):
+                file.write_bytes(b'a\r\nb\r\n')
+            self.assertEqual(version(text), expected)
+            self.assertEqual(publication_bytes(text), b'a\nb\n')
+            self.assertEqual(publication_bytes(binary), b'a\r\nb\r\n')
 
     def test_repeatable_output(self):
         with TemporaryDirectory() as tmp:

@@ -9,7 +9,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from make_static_pages import ROOT, PANDA, PIPER, PAGES, version
+from make_static_pages import ROOT, PANDA, PIPER, PAGES, publication_bytes, version
 
 # make_static_pages.py embeds model and Wasm requests in the downloads script.
 DOWNLOAD = re.compile(r'''["']([^"'\s]+\.(?:bin|webp)(?:\?[^"'\s]*)?)["']''')
@@ -51,7 +51,7 @@ def resolve(page: Path, url: str) -> Path | None:
 
 
 def collect() -> dict[str, bytes]:
-    files = {ROOT / 'LICENSE', ROOT / 'NOTICE.md', PIPER.parent / 'LICENSE'}
+    files = {ROOT / '.gitattributes', ROOT / 'LICENSE', ROOT / 'NOTICE.md', PIPER.parent / 'LICENSE'}
     for folder in LICENSE_DIRS:
         files.update(p for p in folder.iterdir() if p.suffix in {'.txt', '.md'} or p.name.endswith('-LICENSE'))
     pending = [ROOT / 'index.html']
@@ -83,7 +83,7 @@ def collect() -> dict[str, bytes]:
     required.update(PANDA / f'assets/{name}-pack.bin' for name in ('panda', 'piper', 'sawyer', 'so101', 'xle'))
     if required - files:
         raise ValueError(f'Unreachable from the gallery: {sorted(required - files)}')
-    result = {p.relative_to(ROOT).as_posix(): p.read_bytes() for p in sorted(files)}
+    result = {p.relative_to(ROOT).as_posix(): publication_bytes(p) for p in sorted(files)}
     result['.nojekyll'] = b''
     return result
 

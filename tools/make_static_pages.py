@@ -39,8 +39,16 @@ def rewrite_js(path: Path, edits: list[tuple[str, str]]) -> None:
     save(path, text)
 
 
+def publication_bytes(file: Path) -> bytes:
+    """Match Git's LF text blobs even in an older Windows working tree."""
+    data = file.read_bytes()
+    if file.suffix in ('', '.html', '.css', '.js', '.md', '.txt'):
+        return data.replace(b'\r\n', b'\n')
+    return data
+
+
 def version(file: Path) -> str:
-    return hashlib.sha256(file.read_bytes()).hexdigest()[:12]
+    return hashlib.sha256(publication_bytes(file)).hexdigest()[:12]
 
 
 def startup(path: Path) -> str:
