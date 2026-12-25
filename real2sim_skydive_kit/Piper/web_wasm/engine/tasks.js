@@ -14,7 +14,8 @@
   }
 
   root.PiperTasks = {
-    table: {"size":[1.1,0.9,0.03],"pos":[0.25,0,-0.015]},
+    // Leave 35 mm behind the single-arm mounting plate. Keep base coordinates unchanged.
+    table: { size: [.74, .80, .03], pos: [.25, 0, -.015] },
     basket: {"pos":[0.3,0.26,0],"floor":[0.075,0.055,0.006],"walls":[[0.069,0,0.041,0.006,0.055,0.035],[-0.069,0,0.041,0.006,0.055,0.035],[0,0.049,0.041,0.075,0.006,0.035],[0,-0.049,0.041,0.075,0.006,0.035]]},
     fruits: [
       {"id":"apple","pos":[0.26,-0.17,0.025],"shape":"sphere","radius":0.025,"mass":0.041,"color":"#df332d"},

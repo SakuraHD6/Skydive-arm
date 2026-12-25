@@ -35,7 +35,7 @@
     .grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
     .card { display: flex; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 2px 4px #11263106; }
     .card img { display: block; width: 100%; aspect-ratio: 2.12; object-fit: cover; background: #d7e1e9; }
-    .card:first-child img { object-position: center 15%; }
+    .card:not(.dual) img { object-position: center 15%; }
     .caption { position: relative; padding: 14px 68px 17px 19px; }
     h2 { gap: 10px; font-size: 19px; line-height: 1.4; letter-spacing: -.02em; }
     .tag { font-size: 12px; line-height: 1.8; padding: 0 8px; border-radius: 6px; background: #e1f5f1; color: #076e67; }
@@ -104,7 +104,7 @@
           <span class="arrow"><svg aria-hidden="true"><use href="#arrow"/></svg></span></div>
       </a>
       <a class="card" href="real2sim_skydive_kit/Piper/web_wasm/">
-        <img src="docs/piper.png?v=studio1" alt="Piper 单臂、水果和收纳篮">
+        <img src="docs/piper.png?v=cba4577538" alt="Piper 单臂、水果和收纳篮">
         <div class="caption"><h2>AgileX Piper <span class="tag">单臂</span></h2>
           <p>用腕部相机瞄准，将 3 个水果逐个放入篮中。</p>
           <span class="arrow"><svg aria-hidden="true"><use href="#arrow"/></svg></span></div>

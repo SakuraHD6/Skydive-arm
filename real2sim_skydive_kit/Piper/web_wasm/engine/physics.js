@@ -42,7 +42,7 @@ function xml(dual=false){
   // Shared box at the front centre; each arm's fruits sit on its outer side.
   props=L.fruits.map(f=>fruit(f,[0,0,0])).join('')+basket([0,0,0],L.basket);
  }
- const top=dual?L.table:{pos:[.25,0,-.015],size:[1.1,.9,.03]};
+ const top = dual ? L.table : T.table;
  return `<mujoco model="piper_${dual?'dual':'single'}_wasm"><compiler angle="radian" autolimits="true" alignfree="false"/><option timestep=".001" integrator="implicitfast" solver="Newton" cone="elliptic" impratio="10" gravity="0 0 -9.81"/><default><geom contype="1" conaffinity="7" condim="4" solref=".006 1" solimp=".94 .99 .001"/></default><worldbody><geom name="floor" type="plane" pos="0 0 -.72" size="4 4 .05" contype="4" conaffinity="1"/>${box(top.pos,top.size,'contype="4" conaffinity="1" friction=".58 .003 .0003"')}${arms}${props}</worldbody>${eq}<actuator>${drives}</actuator></mujoco>`;
 }
 root.buildPiperPhysics=function(mj,dual=false){
@@ -57,9 +57,9 @@ root.buildPiperPhysics=function(mj,dual=false){
   return{joints:q,width:Math.max(0,Math.min(70,(left-right)*1000)),model:visual,tcp:K.fk(q).tcp};};
  const objects=[];for(let i=0;i<model.nbody;i++){const name=mj.mj_id2name(model,mj.mjtObj.mjOBJ_BODY.value,i);if(/apple|orange|banana|peach|basket/.test(name))objects.push({id:name,index:i});}
  const advance=(n)=>{for(let i=0;i<n;i++)mj.mj_step(model,data);};
- // Single and dual arms start jaws-down so the wrist camera sees the tabletop immediately.
- // Dual TCP ≈ (0.28, 0, 0.18) m; single TCP ≈ (0.28, 0.06, 0.18) m to include the basket in the wrist view.
- const ready=dual?[-0.33,83.53,-65.54,0.06,67,-0.35].map(d=>d*Math.PI/180):[12.754,72.526,-50.516,-2.018,43.036,3.862].map(d=>d*Math.PI/180);
+ // Keep the single gripper above the fruit with a clear line of sight to the basket.
+ const ready = (dual ? [-0.33, 83.53, -65.54, 0.06, 67, -0.35] : [0, 64, -58, 0, 57, 0])
+   .map(deg => deg * Math.PI / 180);
  function reset(){arms.forEach(a=>{a.goal=null;a.jawGoal=70;});mj.mj_resetData(model,data);for(const a of arms){a.qadr.slice(0,6).forEach((i,j)=>data.qpos[i]=ready[j]);data.qpos[a.qadr[6]]=.035;data.qpos[a.qadr[7]]=-.035;a.vadr.slice(0,6).forEach((i,j)=>data.ctrl[i]=ready[j]);data.ctrl[a.vadr[6]]=.035;}mj.mj_forward(model,data);advance(200);}
  function drive(side,goal,gap){
   const a=arms.find(a=>a.side===side);if(!a)throw new Error('未知机械臂');

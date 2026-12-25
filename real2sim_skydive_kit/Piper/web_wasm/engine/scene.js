@@ -11,7 +11,12 @@ function robot(scene,base){const groups={};for(const name of K.names){const body
 function woodTexture(){const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');ctx.fillStyle='#c7a276';ctx.fillRect(0,0,256,256);for(let i=0;i<350;i++){ctx.strokeStyle=`rgba(94,56,27,${Math.random()*.1})`;ctx.beginPath();ctx.moveTo(0,Math.random()*256);ctx.bezierCurveTo(80,Math.random()*256,150,Math.random()*256,256,Math.random()*256);ctx.stroke();}const texture=new T.CanvasTexture(c);texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(2,2);return texture;}
 function buildTable(scene,dual){
  const t=Tasks.table,L=dual?Tasks.dualLayout():null,x=dual?L.table.pos[0]:t.pos[0],w=dual?L.table.size[0]:t.size[0],d=dual?L.table.size[1]:t.size[1];
- const wood=new T.MeshStandardMaterial({map:woodTexture(),roughness:.62});
+ const map = !dual && root.WOOD ? new T.TextureLoader().load(root.WOOD) : woodTexture();
+ if (!dual && root.WOOD) {
+   map.colorSpace = T.SRGBColorSpace;
+   map.anisotropy = 8;
+ }
+ const wood = new T.MeshStandardMaterial({map, roughness:.62});
  const dark=new T.MeshStandardMaterial({color:0x263248,roughness:.36,metalness:.32});
  const steel=new T.MeshStandardMaterial({color:0xb4c4d4,roughness:.31,metalness:.66});
  const top=makeMesh(new T.BoxGeometry(w,d,t.size[2]),wood);top.position.set(x,0,t.pos[2]);top.castShadow=false;scene.add(top);
@@ -20,7 +25,7 @@ function buildTable(scene,dual){
   const leg=makeMesh(new T.BoxGeometry(.072,.068,.645),dark);leg.position.set(x+lx,ly,-.3975);scene.add(leg);
   const trim=makeMesh(new T.BoxGeometry(.037,.07,.639),steel);trim.position.set(x+lx,ly,-.3975);scene.add(trim);
  }
- const floor=makeMesh(new T.PlaneGeometry(12,12),new T.MeshStandardMaterial({color:0xb7c4d3,roughness:.9}));floor.position.z=-.72;floor.castShadow=false;scene.add(floor);
+ const floor=makeMesh(new T.PlaneGeometry(12,12),new T.MeshStandardMaterial({color:dual ? 0xb7c4d3 : 0xc6d4e4,roughness:.9}));floor.position.z=-.72;floor.castShadow=false;scene.add(floor);
  for(const base of dual?[L.bases.left,L.bases.right]:[[0,0,0]]){
   const y=base[1],bx=base[0]+.005,mount=makeMesh(new T.BoxGeometry(.18,.17,.008),dark);mount.position.set(bx,y,.004);scene.add(mount);
   for(const sx of[-1,1])for(const sy of[-1,1]){const bolt=makeMesh(new T.CylinderGeometry(.005,.005,.003,16),steel);bolt.position.set(bx+sx*.065,y+sy*.065,.009);scene.add(bolt);}
@@ -32,16 +37,33 @@ root.PiperViewport=function(dual){
  const isJetsonBrowser=/Linux aarch64|Linux armv/i.test(navigator.userAgent)||new URLSearchParams(location.search).get('quality')==='orin';
  const pixelBudget=isJetsonBrowser?1350000:2400000,shadowSize=isJetsonBrowser?1024:2048;
  const main=document.querySelector('#mainView'),secondary=document.querySelector(dual?'#leftWrist':'#wristView'),rightSecondary=dual?document.querySelector('#rightWrist'):null,renderer=new T.WebGLRenderer({canvas:main,antialias:!isJetsonBrowser,preserveDrawingBuffer:true,powerPreference:isJetsonBrowser?'low-power':'high-performance'});renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.outputColorSpace=T.SRGBColorSpace;
- const scene=new T.Scene();scene.background=new T.Color(0xd3e0eb);scene.environment=studio(renderer);scene.add(new T.HemisphereLight(0xffffff,0x7d8792,1.0));const sun=new T.DirectionalLight(0xfff7e8,1.25);sun.position.set(-.3,-.4,1.5);sun.castShadow=true;sun.shadow.mapSize.set(shadowSize,shadowSize);Object.assign(sun.shadow.camera,{left:-1,right:1,bottom:-1,top:1,near:.1,far:4});scene.add(sun);buildTable(scene,dual);
+ const scene = new T.Scene();
+ scene.background = new T.Color(0xd3e0eb);
+ scene.environment = studio(renderer);
+ scene.add(new T.HemisphereLight(0xffffff, dual ? 0x7d8792 : 0xd3e1f5, dual ? 1 : 1.92));
+ const sun = new T.DirectionalLight(dual ? 0xfff7e8 : 0xfff8ed, dual ? 1.25 : 1.94);
+ if (dual) {
+   sun.position.set(-.3, -.4, 1.5);
+ } else {
+   sun.position.set(.65, -.55, 1.5);
+   const fill = new T.DirectionalLight(0xf2f6ff, 1.32);
+   fill.position.set(-1, .9, .7);
+   scene.add(fill);
+ }
+ sun.castShadow = true;
+ sun.shadow.mapSize.set(shadowSize,shadowSize);
+ Object.assign(sun.shadow.camera,{left:-1,right:1,bottom:-1,top:1,near:.1,far:4});
+ scene.add(sun);
+ buildTable(scene,dual);
  const arms={},armSides=dual?['left','right']:['single'];for(const side of armSides)arms[side]=robot(scene);
  const props={...basketMeshes(scene,dual)};for(const f of dual?Tasks.dualLayout().fruits:Tasks.fruits){const mesh=fruitMesh(f);mesh.position.fromArray(f.pos);scene.add(mesh);props[f.id]=mesh;}
   const depthMaterial=new T.MeshDepthMaterial({depthPacking:T.BasicDepthPacking,side:T.DoubleSide});let depthEnabled={left:false,right:false};
- // Framing: the orbit is anchored on the arm/table region, and the distance is solved so the whole arm and the
- // table fit the horizontal field of view. Values were measured with the page camera at the ready pose: both
- // arms (base to elbow) and every fruit stay inside the frame for a ~2:1 main view.
- //   yaw: the camera stands in front of the table (-X for the dual arms, which are separated along Y; -Y for the
- //        single arm).  elev: upward tilt in radians.  fit/min: distance = max(min, fit / horizontal-FOV factor).
- const VIEW={dual:{yaw:-Math.PI,elev:48*Math.PI/180,min:.5,fit:1.474,center:[.02,0,.18]},single:{yaw:-Math.PI/2,elev:36*Math.PI/180,min:.5,fit:1.662,center:[.24,0,.12]}};
+ // Fit the work area horizontally. The minimum distance also keeps the elbow in
+ // frame on wide screens. The oblique single view separates the jaws and basket.
+ const VIEW = {
+   dual: {yaw:-Math.PI, elev:48*Math.PI/180, min:.5, fit:1.474, center:[.02,0,.18]},
+   single: {yaw:-54*Math.PI/180, elev:32*Math.PI/180, min:1.26, fit:1.24, center:[.22,.03,.17]},
+ };
  const currentView=()=>VIEW[dual?'dual':'single'];
  const orbit=new T.PerspectiveCamera(33,1,.015,20),wrist=new T.PerspectiveCamera(84,1,.004,8),rightWrist=new T.PerspectiveCamera(84,1,.004,8);let focused=dual?'left':'single';let yaw=currentView().yaw,elev=currentView().elev,distance=1,center=v(currentView().center),swapped=false,dirty=true; function pose(node,state){node.position.fromArray(state.p);node.quaternion.copy(q(state.q));}
  let wristModels={};
@@ -49,31 +71,49 @@ root.PiperViewport=function(dual){
  // Reference wrist mount (skydive-in-robotics dual/view.js) adapted to Piper. Panda's hand X points away from
  // the base, Piper's link6 X points back toward it, so X is negated: camera sits behind the jaws (base side) and
  // image-up is "forward", like the reference. Piper fingertips are ~0.135 m ahead of link6, hence the larger offsets.
- // Mount: slightly higher and closer to the fingers so the jaws and their shadow fall to the image edges
- // instead of covering the centre; look point sits on the table area the fingers reach.
- const WRIST_CAM=window.PIPER_WRIST_CAM||{back:.09,up:.10,look:.28};
+ // The single mount sits farther back to keep both fingertips and all three fruits visible at rest.
+ const WRIST_CAM = window.PIPER_WRIST_CAM || (dual
+   ? {back:.09, up:.10, look:.28}
+   : {back:.115, up:.015, look:.45});
  function wristPose(camera,side){const model=wristModels[side];if(!model)return;
   const hand=model.hand,rotation=q(hand.q),point=(x,z)=>new T.Vector3(x,0,z).applyQuaternion(rotation).add(v(hand.p));
   camera.position.copy(point(WRIST_CAM.back,WRIST_CAM.up));camera.up.copy(new T.Vector3(-1,0,0).applyQuaternion(rotation));camera.lookAt(point(0,WRIST_CAM.look));}
+ // Use the aspect of the destination canvas even when the two feeds are swapped.
+ function frameOrbit(aspect) {
+   const view = currentView();
+   orbit.aspect = aspect;
+   const span = 2 * Math.tan(orbit.fov * Math.PI / 360) * aspect;
+   const radius = distance * Math.max(view.min, view.fit / span);
+   orbit.position.set(Math.cos(elev)*Math.cos(yaw),Math.cos(elev)*Math.sin(yaw),Math.sin(elev))
+     .multiplyScalar(radius).add(center);
+   orbit.up.set(0,0,1);
+   orbit.lookAt(center);
+   orbit.updateProjectionMatrix();
+ }
+ function frameWrist(camera, side, aspect) {
+   camera.aspect = aspect;
+   camera.fov = Math.min(105, 2*Math.atan(Math.tan(42*Math.PI/180)*Math.max(1,1.46/aspect))*180/Math.PI);
+   wristPose(camera,side);
+   camera.updateProjectionMatrix();
+ }
  function draw(force=false){
   scene.overrideMaterial=null;
   if(!dirty&&!force)return;dirty=false;const W=main.clientWidth,H=main.clientHeight;if(!W||!H)return;
   const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(pixelBudget/(W*H))),w=Math.round(W*ratio),h=Math.round(H*ratio);renderer.setSize(w,h,false);
-  // The camera must share the canvas aspect ratio, otherwise the picture is stretched to fit it.
-  orbit.aspect=w/h;
-  // Horizontal FOV grows with aspect, so the distance is solved from the table width (with a floor) rather than fixed.
-  const V=currentView(),hfov=2*Math.atan(Math.tan(33*Math.PI/360)*orbit.aspect),orbitDistance=distance*Math.max(V.min,V.fit/(2*Math.tan(hfov/2)));
-  orbit.position.set(Math.cos(elev)*Math.cos(yaw),Math.cos(elev)*Math.sin(yaw),Math.sin(elev)).multiplyScalar(orbitDistance).add(center);orbit.up.set(0,0,1);orbit.lookAt(center);orbit.updateProjectionMatrix();
-  const camera=swapped&&!dual?wrist:orbit;
+  const wristMain = swapped && !dual;
+  if (wristMain) frameWrist(wrist, focused, w/h);
+  else frameOrbit(w/h);
   const cameras=dual?[[wrist,'left',secondary],[rightWrist,'right',rightSecondary]]:[[wrist,focused,secondary]];
   for(const[cam,arm,canvas]of cameras){
    const cw=canvas.clientWidth,ch=canvas.clientHeight;if(!cw||!ch)continue;const aspect=cw/ch,sw=Math.min(w,Math.floor(h*aspect),Math.max(520,Math.round(cw*ratio))),sh=Math.max(1,Math.round(sw/aspect));
-   if(canvas.width!==sw||canvas.height!==sh){canvas.width=sw;canvas.height=sh;}cam.aspect=sw/sh;cam.fov=Math.min(105,2*Math.atan(Math.tan(42*Math.PI/180)*Math.max(1,1.46/cam.aspect))*180/Math.PI);wristPose(cam,arm);cam.updateProjectionMatrix();
+   if(canvas.width!==sw||canvas.height!==sh){canvas.width=sw;canvas.height=sh;}
+   if (wristMain) frameOrbit(sw/sh);
+   else frameWrist(cam, arm, sw/sh);
    renderer.setViewport(0,0,sw,sh);const useDepth=dual&&depthEnabled[arm]===true;scene.overrideMaterial=useDepth?depthMaterial:null;
-   renderer.render(scene,swapped&&!dual&&canvas===secondary?orbit:cam);scene.overrideMaterial=null;canvas.getContext('2d').drawImage(main,0,h-sh,sw,sh,0,0,sw,sh);
+   renderer.render(scene,wristMain ? orbit : cam);scene.overrideMaterial=null;canvas.getContext('2d').drawImage(main,0,h-sh,sw,sh,0,0,sw,sh);
   }
-  if(swapped&&!dual){const a=secondary.clientWidth/Math.max(1,secondary.clientHeight);wrist.aspect=a;wrist.updateProjectionMatrix();}
-  renderer.setViewport(0,0,w,h);renderer.render(scene,camera);
+  renderer.setViewport(0,0,w,h);
+  renderer.render(scene, wristMain ? wrist : orbit);
  }
  const resize=new ResizeObserver(()=>{dirty=true;});resize.observe(main.parentNode);resize.observe(secondary);if(dual&&rightSecondary)resize.observe(rightSecondary);
  const home=()=>{const V=currentView();yaw=V.yaw;elev=V.elev;distance=1;center=v(V.center);dirty=true;};
