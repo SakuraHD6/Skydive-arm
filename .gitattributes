@@ -2,6 +2,7 @@
 *.bat text eol=crlf
 *.onnx binary
 *.npz binary
+*.bin binary
 *.STL binary
 *.obj binary
 *.webp binary

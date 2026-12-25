@@ -1,0 +1,57 @@
+.workbench .scene-choice,.workbench .badge {display:inline-flex;align-items:center;gap:8px}
+#demo {margin-left:auto;background:var(--accent);color:white;padding:8px 16px;font-size:13px}
+#demo:hover {background:#05635c}
+#head,#wide {padding:0 10px;font-size:13px}
+#head:hover,#wide:hover {background:#ffffff26}
+.workbench #mode .active,.workbench #mode .active:hover {background:var(--deep);color:white}
+.workbench #mode button {height:31px;padding-inline:12px}
+.workbench #bar {display:flex;flex-wrap:wrap;gap:12px}
+.workbench #bar .status {display:flex;align-items:center;gap:8px}
+.workbench .telemetry h2 {display:flex;align-items:center;gap:8px}
+.workbench small {color:var(--muted);font:13px var(--mono);white-space:pre}
+.workbench h2 small {margin-left:auto}
+.workbench table {width:100%;border-collapse:collapse;text-align:right;font:14px var(--mono)}
+.workbench td,.workbench th {width:23%;padding:7px 9px}
+.workbench th,.workbench td:first-child {font-size:13px;color:var(--muted)}
+.workbench .telemetry table {flex:1;margin-top:4px}
+.workbench th:first-child,.workbench td:first-child {text-align:left;font:inherit}
+.workbench tr:nth-child(odd) td {background:#f2f6f7}
+.workbench tr:first-child td {color:var(--accent);font-weight:600}
+.workbench.single #panels {grid-template-columns:1fr}
+.workbench #panels h2 {display:flex;gap:8px;align-items:center}
+.workbench #panels header {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.claw {margin-left:auto;display:flex;gap:6px}
+.claw button {color:var(--accent);background:var(--tint);padding:7px 16px;font-size:13px}
+.claw button:last-child,.claw button:last-child:hover {color:white;background:var(--accent)}
+.jogs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.jogs>div {display:grid;align-items:center;grid-template-columns:1fr auto 1fr;background:var(--wash);border-radius:9px}
+.jogs span {font:600 14px var(--mono);text-align:center;min-width:42px}
+.jogs button {height:39px;color:#486270;font:500 21px/1 var(--mono)}
+.jogs small {align-self:center;text-align:center;font-size:13px}
+@media(min-width:1060px){.single .jogs {grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
+@media(max-width:960px){.workbench #bar .step {display:flex;width:auto;gap:4px}.workbench #bar .step button {min-width:29px}}
+@media(max-width:760px){
+  .workbench .task-row {display:flex;flex-wrap:wrap;gap:6px 10px}
+  .workbench #instruction {order:3;flex-basis:100%;margin:0;padding:0;border:0}
+  .workbench #bar {gap:7px;justify-content:space-between}
+  .workbench #bar .status {margin:0;flex:1 0 auto;order:1;justify-content:flex-end;font-size:12px}
+  .workbench #bar .step {order:2}
+  .workbench #panels header {gap:6px}
+  .workbench small {font-size:12px}
+  .claw button {padding:6px 12px}
+  .jogs {gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .jogs span {font-size:13px}
+  .workbench #panels .claw {flex:0 0 auto}
+}
+@media(max-width:560px){
+  .workbench.dual .feed:not(.primary) .badge b {font-size:12px;color:white;width:auto;min-width:25px;padding:0 5px}
+  .workbench.dual .feed:not(.primary) .badge span {display:none}
+  .workbench .swap-btn {top:6px;right:6px}
+  .workbench .telemetry {gap:4px}
+  .workbench td,.workbench th {padding:4px 8px}
+  .workbench #panels header small {font-size:11px;letter-spacing:-.4px}
+  .workbench #panels .claw button {padding:6px 8px}
+  .workbench #bar .step {flex:1 0 auto}
+  .workbench #bar .step button {flex:1}
+}
+.workbench.focus-mode :is(#bar,#panels,.telemetry,.task-row) {display:none}

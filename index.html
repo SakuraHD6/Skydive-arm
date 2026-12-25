@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#112631">
   <title>Skydive · 机械臂仿真</title>
-  <meta name="description" content="在浏览器里操作 Franka Panda 和 AgileX Piper，体验单臂抓取与双臂协作。MuJoCo 在本地运行，无需安装。">
+  <meta name="description" content="在浏览器里操作 Sawyer、SO-101、XLeRobot、Franka Panda 和 AgileX Piper，体验单臂抓取与双臂协作。">
   <style>
     :root {
       color-scheme: light;
@@ -33,6 +33,10 @@
     .intro p { margin-top: 6px; }
     .engine { gap: 8px; color: var(--teal); font-weight: 600; font-size: 14px; }
     .grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+    .filters { display: inline-flex; margin-bottom: 18px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+    .filters button { border: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); background: transparent; padding: 6px 20px; border-radius: 9px; cursor: pointer; }
+    .filters button[aria-pressed="true"] { color: white; background: var(--teal); }
+    .card[hidden] { display: none; }
     .card { display: flex; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 2px 4px #11263106; }
     .card img { display: block; width: 100%; aspect-ratio: 2.12; object-fit: cover; background: #d7e1e9; }
     .card:not(.dual) img { object-position: center 15%; }
@@ -90,7 +94,36 @@
       <div><h1>机械臂仿真</h1><p>选择单臂抓取或双臂协作。仿真在浏览器本地运行，无需安装，也不连接真机。</p></div>
       <span class="engine"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h4l3-7 5 14 3-7h5"/></svg>MuJoCo · WebAssembly</span>
     </div>
+    <div class="filters" role="group" aria-label="按机械臂数量筛选">
+      <button aria-pressed="true" value="all">全部机型</button>
+      <button aria-pressed="false" value="single">单臂</button>
+      <button aria-pressed="false" value="dual">双臂</button>
+    </div>
     <div class="grid">
+      <a class="card" href="real2sim_skydive_kit/franka_panda/web_wasm/arms/?robot=sawyer">
+        <img src="docs/sawyer.webp" alt="红色 Sawyer 机械臂和绿色积木">
+        <div class="caption"><h2>Sawyer <span class="tag">单臂</span></h2>
+          <p>用七轴机械臂调整夹爪姿态，将积木放到绿色标记内。</p>
+          <span class="arrow"><svg aria-hidden="true"><use href="#arrow"/></svg></span></div>
+      </a>
+      <a class="card dual" href="real2sim_skydive_kit/franka_panda/web_wasm/arms/?robot=xle_dual">
+        <img src="docs/xle_dual.webp" alt="XLeRobot 双臂和工作台上的两块积木">
+        <div class="caption"><h2>XLeRobot <span class="tag">双臂</span></h2>
+          <p>固定底盘，分别控制双臂。可切换头部视角、双腕相机和全景。</p>
+          <span class="arrow"><svg aria-hidden="true"><use href="#arrow"/></svg></span></div>
+      </a>
+      <a class="card" href="real2sim_skydive_kit/franka_panda/web_wasm/arms/?robot=so101">
+        <img src="docs/so101.webp" alt="黄色 SO-101 和桌面上的抓取目标">
+        <div class="caption"><h2>SO-101 <span class="tag">单臂</span></h2>
+          <p>调整五轴机械臂的俯仰和滚转，用单侧活动夹爪抓取积木。</p>
+          <span class="arrow"><svg aria-hidden="true"><use href="#arrow"/></svg></span></div>
+      </a>
+      <a class="card dual" href="real2sim_skydive_kit/franka_panda/web_wasm/arms/?robot=so101_dual">
+        <img src="docs/so101_dual.webp" alt="两台独立的 SO-101 和两个同色目标区">
+        <div class="caption"><h2>SO-101 <span class="tag">双臂</span></h2>
+          <p>独立操控两台桌面机械臂，将积木分别放回同色区域。</p>
+          <span class="arrow"><svg aria-hidden="true"><use href="#arrow"/></svg></span></div>
+      </a>
       <a class="card" href="real2sim_skydive_kit/franka_panda/web_wasm/">
         <img src="docs/panda.png?v=studio1" alt="Panda 夹爪对准桌上的红色积木">
         <div class="caption"><h2>Franka Panda <span class="tag">单臂</span></h2>
@@ -120,15 +153,24 @@
       <summary><svg aria-hidden="true"><use href="#guide"/></svg>操作指南<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
       <dl>
         <dt>切换场景</dt><dd>在顶部选择机械臂和任务。点击 Skydive 标志可返回首页。</dd>
-        <dt>移动夹爪</dt><dd>用 X、Y、Z 平移，用 Rx、Ry、Rz 旋转。平移和旋转可分别设置步长，靠近目标时可以调小步长。</dd>
-        <dt>抓取物体</dt><dd>用滑块调节夹爪开度，或点击“张开”和“闭合”。抓取依靠刚体接触和摩擦。</dd>
-        <dt>调节关节</dt><dd>点击“关节角”展开滑块，逐个调整关节。双臂场景可以分别控制左右臂。</dd>
-        <dt>查看视角</dt><dd>拖动主视角旋转，滚轮缩放，双击复位。双臂场景的两路腕部相机可以分别切换彩色和深度视图。</dd>
+        <dt>观看演示</dt><dd>Sawyer、SO-101 和 XLeRobot 可点击“演示抓取”，从初始位置完成一次积木归位。点击“停止演示”或使用手动控制即可接管。</dd>
+        <dt>移动夹爪</dt><dd>用 X、Y、Z 平移。SO-101 和 XLeRobot 可调俯仰、滚转，其他机型可调 Rx、Ry、Rz。靠近目标时可以调小步长。</dd>
+        <dt>抓取物体</dt><dd>对准物体后用夹爪按钮或开度滑块夹紧。抓取依靠刚体接触和摩擦。</dd>
+        <dt>调节关节</dt><dd>切换到“关节角”后逐个调整关节。双臂场景可以分别控制左右臂。</dd>
+        <dt>查看视角</dt><dd>拖动主视角旋转，滚轮缩放，双击复位。XLeRobot 还可切换至头部视角或全景查看整机。</dd>
       </dl>
     </details>
   </main>
   <footer class="wrap">仅供仿真。模型使用简化的碰撞几何，未覆盖完整的自碰撞和轨迹碰撞检查。<a href="https://github.com/SakuraHD6/Skydive-arm/blob/gh-pages/NOTICE.md">模型与许可声明</a></footer>
   <script>
+    const filters = document.querySelectorAll('.filters button');
+    filters.forEach(button => button.addEventListener('click', () => {
+      filters.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      for (const card of document.querySelectorAll('.card')) {
+        const mode = card.classList.contains('dual') ? 'dual' : 'single';
+        card.hidden = button.value !== 'all' && button.value !== mode;
+      }
+    }));
     const controls = document.getElementById('controls');
     if (location.hash === '#controls') controls.open = true;
     document.querySelector('a[href="#controls"]').addEventListener('click', () => { controls.open = true; });

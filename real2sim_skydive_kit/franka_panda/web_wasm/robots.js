@@ -1,9 +1,10 @@
-/* Shared robot and scene dropdowns for the three simulation consoles. */
+/* Robot and scene dropdowns. Use studio routes when the shared header is present. */
 'use strict';
 window.SkydiveRobots = (() => {
 
   const paths = { panda: './', panda_dual: 'dual/', piper: '../../Piper/web_wasm/', piper_dual: '../../Piper/web_wasm/dual.html' };
 
+  Object.assign(paths, window.ArmStudio?.routes);
   function populate(select, entries, selected, fallback = '没有可用场景') {
     select.replaceChildren();
     for (const entry of entries) {

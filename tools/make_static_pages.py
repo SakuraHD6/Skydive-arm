@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the four Wasm consoles for static hosting, including project subpaths.
+"""Prepare the Wasm consoles for static hosting, including project subpaths.
 
 Run python tools/make_static_pages.py after importing server files or regenerating
 HTML. Re-running it on the published tree is safe. No model files are rewritten.
@@ -16,7 +16,7 @@ KIT = ROOT / 'real2sim_skydive_kit'
 PANDA = KIT / 'franka_panda' / 'web_wasm'
 PIPER = KIT / 'Piper' / 'web_wasm'
 PAGES = (PANDA / 'index.html', PANDA / 'dual/index.html',
-         PIPER / 'index.html', PIPER / 'dual.html')
+         PIPER / 'index.html', PIPER / 'dual.html', PANDA / 'arms/index.html')
 SHARED = ('studio.css', 'studio.js', 'dual-reference.js')
 SERVER_ROUTES = "{ panda: '/', panda_dual: '/panda-dual/', piper: '/piper-wasm/single/', piper_dual: '/piper-wasm/dual/?dual=1' }"
 
@@ -49,7 +49,7 @@ def prepare_page(path: Path) -> None:
         if KIT not in target.parents or not target.is_file():
             raise FileNotFoundError(target)
         # Revalidate UI and task changes without invalidating the large vendor bundles.
-        if not url.startswith(('vendor/', 'assets/')):
+        if not url.startswith(('vendor/', 'assets/', '../vendor/', '../assets/')):
             version = hashlib.sha256(target.read_bytes()).hexdigest()[:10]
             url += '?v=' + version
         return f'{attr}="{url}"'

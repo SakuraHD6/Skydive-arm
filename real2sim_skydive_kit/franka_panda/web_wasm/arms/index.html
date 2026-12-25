@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#112631">
+  <title>Skydive · 积木归位</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../studio.css?v=1842265d9a">
+  <link rel="stylesheet" href="arms.css?v=f222f2b3c1">
+</head>
+<body>
+  <select id="sceneSelect" aria-label="选择场景"><option value="block">积木归位</option></select>
+  <main class="studio">
+    <section class="task-row">
+      <strong class="scene-choice" data-icon="target">积木归位</strong>
+      <p id="instruction"></p>
+      <span id="successBadge" role="status" class="task-complete" hidden>已完成</span>
+      <button id="demo" title="从初始位置演示一次抓取" disabled>演示抓取</button>
+    </section>
+    <section class="feeds" aria-label="仿真视角">
+      <div class="feed primary" id="viewport">
+        <canvas id="mainView" aria-label="拖动旋转，滚轮缩放，双击恢复视角"></canvas>
+        <span class="badge" data-icon="move"><b>主视角</b></span>
+        <div class="viewport-toolbar">
+          <button id="wide" hidden>全景</button>
+          <button id="head" hidden>头部视角</button>
+          <button id="recenter" class="icon-btn" title="恢复视角" aria-label="恢复视角" data-icon="target"></button>
+          <button id="fullscreen" class="icon-btn" title="切换全屏" aria-label="切换全屏" data-icon="fit"></button>
+        </div>
+        <div class="render-status" id="loading" role="status">正在加载模型…</div>
+      </div>
+    </section>
+    <div id="bar">
+      <div class="control-mode" id="mode"><button class="active">末端控制</button><button>关节角</button></div>
+      <div class="step" id="distance"><span>平移 · mm</span><button>1</button><button class="active">5</button><button>10</button><button>20</button></div>
+      <div class="step" id="angle"><span>旋转 · °</span><button>1</button><button class="active">5</button><button>10</button></div>
+      <span class="status" role="status"><i></i><span id="lastAction">准备中</span></span>
+    </div>
+    <section id="panels" aria-label="机械臂控制"></section>
+  </main>
+  <script src="../studio.js?v=700193b45f"></script>
+  <script src="../vendor/three.min.js"></script>
+  <script src="../assets/wood.js"></script>
+  <script src="../vendor/mujoco.js"></script>
+  <script src="simulation.js?v=db97f6896e"></script>
+  <script src="view.js?v=0f1738b40c"></script>
+  <script src="app.js?v=c77b134f8f"></script>
+</body>
+</html>

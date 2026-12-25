@@ -1,0 +1,90 @@
+<mujoco model="sawyer">
+  <compiler angle="radian" autolimits="true" alignfree="false" />
+  <option timestep=".001" integrator="implicitfast" cone="elliptic" impratio="10" />
+  <default>
+    <geom friction="1 .006 .0002" solref=".005 1" solimp=".96 .995 .001" condim="4" />
+  </default>
+  <worldbody>
+    <geom name="bench" type="box" pos="0.38 0 -0.026" size="0.61 0.58 0.026" />
+    <geom type="plane" pos="0 0 -.8" size="3 3 .1" />
+    <body name="right_arm_base_link" pos="0 0 0" quat="1 0 0 0" gravcomp="1">
+      <body name="right_l0" pos="0 0 0.08" quat="1 0 0 0" gravcomp="1">
+        <inertial pos="0.024366 0.010969 0.14363" quat="0.8948233357 0.008999583376 -0.1702750639 0.4125731548" mass="5.3213" diaginertia="0.0651588 0.0510944 0.0186218" />
+        <joint name="right_j0" type="hinge" axis="0 0 1" pos="0 0 0" range="-3.0503 3.0503" armature="0.2" />
+        <geom type="capsule" fromto="0 0 0 0.081 0.05 0.237" size=".039" contype="2" conaffinity="1" />
+        <body name="head" pos="0 0 0.2965" quat="1 0 0 0" gravcomp="1">
+          <body name="screen" pos="0.03 0 0.105" quat="0.5 0.5 0.5 0.5" gravcomp="1" />
+          <body name="head_camera" pos="0.0228027 0 0.216572" quat="0.3428130279 -0.6184490504 0.6184490504 -0.3428130279" gravcomp="1" />
+        </body>
+        <body name="right_torso_itb" pos="-0.055 0 0.22" quat="0.7071067812 0 -0.7071067812 0" gravcomp="1" />
+        <body name="right_l1" pos="0.081 0.05 0.237" quat="0.5 -0.5 0.5 0.5" gravcomp="1">
+          <inertial pos="-0.0030849 -0.026811 0.092521" quat="0.424888019 0.8919870399 0.1323640059 -0.07942960355" mass="4.505" diaginertia="0.0224339 0.0221624 0.0097097" />
+          <joint name="right_j1" type="hinge" axis="0 0 1" pos="0 0 0" range="-3.8 -0.5" armature="0.2" />
+          <geom type="capsule" fromto="0 0 0 0 -0.14 0.1425" size=".039" contype="2" conaffinity="1" />
+          <body name="right_l2" pos="0 -0.14 0.1425" quat="0.7071067812 0.7071067812 0 0" gravcomp="1">
+            <inertial pos="-0.00016044 -0.014967 0.13582" quat="0.7078312356 -0.05247611747 0.05160071718 0.7025372339" mass="1.745" diaginertia="0.0257928 0.025506 0.00292515" />
+            <joint name="right_j2" type="hinge" axis="0 0 1" pos="0 0 0" range="-3.0426 3.0426" armature="0.2" />
+            <geom type="capsule" fromto="0 0 0 0 -0.042 0.26" size=".039" contype="2" conaffinity="1" />
+            <body name="right_l3" pos="0 -0.042 0.26" quat="0.7071067812 -0.7071067812 0 0" gravcomp="1">
+              <inertial pos="-0.0048135 -0.0281 -0.084154" quat="0.9029988485 0.3853909353 -0.08809008522 0.1682469718" mass="2.5097" diaginertia="0.0102404 0.0096997 0.00369622" />
+              <joint name="right_j3" type="hinge" axis="0 0 1" pos="0 0 0" range="-3.0439 3.0439" armature="0.2" />
+              <geom type="capsule" fromto="0 0 0 0 -0.125 -0.1265" size=".039" contype="2" conaffinity="1" />
+              <body name="right_l4" pos="0 -0.125 -0.1265" quat="0.7071067812 0.7071067812 0 0" gravcomp="1">
+                <inertial pos="-0.0018844 0.0069001 0.1341" quat="0.8036124544 0.03125701767 -0.02983341687 0.5935823356" mass="1.1136" diaginertia="0.0136549 0.0135493 0.00127353" />
+                <joint name="right_j4" type="hinge" axis="0 0 1" pos="0 0 0" range="-2.9761 2.9761" armature="0.2" />
+                <geom type="capsule" fromto="0 0 0 0 0.031 0.275" size=".039" contype="2" conaffinity="1" />
+                <body name="right_arm_itb" pos="-0.055 0 0.075" quat="0.7071067812 0 -0.7071067812 0" gravcomp="1" />
+                <body name="right_l5" pos="0 0.031 0.275" quat="0.7071067812 -0.7071067812 0 0" gravcomp="1">
+                  <inertial pos="0.0061133 -0.023697 0.076416" quat="0.40407587 0.9134997061 0.04731248478 0.001583349491" mass="1.5625" diaginertia="0.00474131 0.00422857 0.00190672" />
+                  <joint name="right_j5" type="hinge" axis="0 0 1" pos="0 0 0" range="-2.9761 2.9761" armature="0.2" />
+                  <geom type="capsule" fromto="0 0 0 0 -0.11 0.1053" size=".039" contype="2" conaffinity="1" />
+                  <body name="right_hand_camera" pos="0.039552 -0.033 0.0695" quat="0.7071067812 0 0.7071067812 0" gravcomp="1" />
+                  <body name="right_wrist" pos="0 0 0.10541" quat="0.7071067812 0.7071067812 0 0" gravcomp="1" />
+                  <body name="right_l6" pos="0 -0.11 0.1053" quat="0.06162481001 0.06163001002 -0.7044161145 0.7044161145" gravcomp="1">
+                    <inertial pos="-8.0726e-06 0.0085838 -0.0049566" quat="0.4790438216 0.515635808 -0.5130688089 0.491321817" mass="0.3292" diaginertia="0.000360258 0.000311068 0.000214974" />
+                    <joint name="right_j6" type="hinge" axis="0 0 1" pos="0 0 0" range="-4.7124 4.7124" armature="0.2" />
+                    <body name="right_hand" pos="0 0 0.0245" quat="0.7071067812 0 0 0.7071067812" gravcomp="1">
+                      <body name="hand" pos="0 0 0.12" quat="-0.7071067812 0 0.7071067812 0" gravcomp="1">
+                        <body name="rightclaw" pos="0 -0.05 0" quat="1 0 0 0" gravcomp="1">
+                          <inertial pos="0 0 0" quat="1 0 0 0" mass="0.0162" diaginertia="1.2636e-06 1.215e-05 1.09836e-05" />
+                          <joint name="r_close" type="slide" axis="0 1 0" pos="0 0 0" range="0 0.04" armature="0.02" />
+                          <body name="rightpad" pos="0 0.003 0" quat="1 0 0 0" gravcomp="1" />
+                          <geom name="pad0" type="box" size="0.045 0.004 0.015" pos="0 0.003 0" euler="0 0 0" priority="2" condim="6" friction="2.3 .035 .001" solref=".004 1" contype="2" conaffinity="1" />
+                        </body>
+                        <body name="leftclaw" pos="0 0.05 0" quat="1 0 0 0" gravcomp="1">
+                          <inertial pos="0 0 0" quat="1 0 0 0" mass="0.0162" diaginertia="1.2636e-06 1.215e-05 1.09836e-05" />
+                          <joint name="l_close" type="slide" axis="0 1 0" pos="0 0 0" range="-0.03 0" armature="0.02" />
+                          <body name="leftpad" pos="0 -0.003 0" quat="1 0 0 0" gravcomp="1" />
+                          <geom name="pad1" type="box" size="0.045 0.004 0.015" pos="0 -0.003 0" euler="0 0 0" priority="2" condim="6" friction="2.3 .035 .001" solref=".004 1" contype="2" conaffinity="1" />
+                        </body>
+                        <site name="tcp" pos="0.029 0 0" size=".002" />
+                      </body>
+                    </body>
+                  </body>
+                </body>
+                <body name="right_l4_2" pos="0 0 0" quat="1 0 0 0" gravcomp="1" />
+              </body>
+            </body>
+            <body name="right_l2_2" pos="0 0 0" quat="1 0 0 0" gravcomp="1" />
+          </body>
+          <body name="right_l1_2" pos="0 0 0" quat="1 0 0 0" gravcomp="1" />
+        </body>
+      </body>
+    </body>
+    <body name="block" pos="0.56 0 0.0242">
+      <freejoint />
+      <geom type="box" size="0.024 0.024 0.024" mass=".032" name="cube" />
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="right_j0" joint="right_j0" kp="2200" kv="110" ctrlrange="-3.0503 3.0503" />
+    <position name="right_j1" joint="right_j1" kp="2200" kv="110" ctrlrange="-3.8 -0.5" />
+    <position name="right_j2" joint="right_j2" kp="2200" kv="110" ctrlrange="-3.0426 3.0426" />
+    <position name="right_j3" joint="right_j3" kp="2200" kv="110" ctrlrange="-3.0439 3.0439" />
+    <position name="right_j4" joint="right_j4" kp="2200" kv="110" ctrlrange="-2.9761 2.9761" />
+    <position name="right_j5" joint="right_j5" kp="2200" kv="110" ctrlrange="-2.9761 2.9761" />
+    <position name="right_j6" joint="right_j6" kp="2200" kv="110" ctrlrange="-4.7124 4.7124" />
+    <position name="r_close" joint="r_close" kp="2200" kv="18" ctrlrange="0 0.04" />
+    <position name="l_close" joint="l_close" kp="2200" kv="18" ctrlrange="-0.03 0" />
+  </actuator>
+</mujoco>

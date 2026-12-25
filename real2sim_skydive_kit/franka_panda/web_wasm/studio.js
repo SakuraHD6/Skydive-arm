@@ -1,4 +1,4 @@
-/* Shared chrome for the four browser simulators. Keep all state in their own controllers. */
+/* Shared navigation. Each simulator owns its controller and scene state. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -24,6 +24,8 @@
     piper: new URL('../../Piper/web_wasm/', studio),
     piper_dual: new URL('../../Piper/web_wasm/dual.html', studio),
   };
+  const additions = {sawyer:'Sawyer · 单臂', so101:'SO-101 · 单臂', so101_dual:'SO-101 · 双臂', xle_dual:'XLeRobot · 双臂'};
+  for (const id of Object.keys(additions)) routes[id] = new URL('arms/?robot=' + id, studio);
   function header(robot, task) {
     const dual = robot.endsWith('_dual');
     const brand = '<a class="brand" aria-label="返回仿真首页"><span class="brand-mark">' + icon('arm') + '</span><h1>Skydive</h1></a>';
@@ -41,9 +43,10 @@
     bar.querySelector('.task-picker').insertBefore(task, bar.querySelector('.task-picker').lastElementChild);
     bar.querySelector('.brand').href = new URL('../../../', studio);
     document.body.prepend(bar);
+    for (const [id,label] of Object.entries(additions)) $('robotSelect').add(new Option(label,id));
     $('robotSelect').value = robot;
     if (robot !== 'panda') $('robotSelect').onchange = e => location.assign(routes[e.target.value]);
-    document.body.classList.add(dual ? 'dual' : 'single', robot.startsWith('piper') ? 'piper' : 'panda');
+    document.body.classList.add(dual ? 'dual' : 'single', additions[robot] ? 'workbench' : robot.startsWith('piper') ? 'piper' : 'panda');
     document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)));
   }
   function progress(task) {
@@ -64,5 +67,5 @@
     btn.setAttribute('aria-pressed', String(active));
     btn.title = btn.querySelector('span').textContent = active ? '退出简约' : '简约模式';
   }
-  window.ArmStudio = Object.freeze({ header, icon, progress, toggleLabel });
+  window.ArmStudio = Object.freeze({ header, icon, progress, toggleLabel, routes, additions });
 })();

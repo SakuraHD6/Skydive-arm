@@ -1,0 +1,56 @@
+<mujoco model="so101">
+  <compiler angle="radian" autolimits="true" alignfree="false" />
+  <option timestep=".001" integrator="implicitfast" cone="elliptic" impratio="10" />
+  <default>
+    <geom friction="1 .006 .0002" solref=".005 1" solimp=".96 .995 .001" condim="4" />
+  </default>
+  <worldbody>
+    <geom name="bench" type="box" pos="0.173 0 -0.016" size="0.31 0.32 0.016" />
+    <geom type="plane" pos="0 0 -.8" size="3 3 .1" />
+    <body name="base" pos="0 0 0" quat="1 0 0 0" gravcomp="1">
+      <body name="shoulder" pos="0.0388353 -8.97657e-09 0.0624" quat="3.56167e-16 1.22818e-15 -1 -4.14635e-16" gravcomp="1">
+        <inertial pos="-0.0307604 -1.66727e-05 -0.0252713" quat="0.9998645689 0.00149563291 0.00970839538 0.01320431652" mass="0.100006" diaginertia="8.378355122e-05 8.103880894e-05 2.395523984e-05" />
+        <joint name="shoulder_pan" type="hinge" axis="0 0 1" pos="0 0 0" range="-1.919862177 1.919862177" armature="0.012" />
+        <geom type="capsule" fromto="0 0 0 -0.0303992 -0.0182778 -0.0542" size=".016" contype="2" conaffinity="1" />
+        <body name="upper_arm" pos="-0.0303992 -0.0182778 -0.0542" quat="0.5 -0.5 -0.5 -0.5" gravcomp="1">
+          <inertial pos="-0.0898471 -0.00838224 0.0184089" quat="0.453194704 0.454062899 0.5418911076 0.5429507082" mass="0.103" diaginertia="0.0001508731603 0.0001424869834 3.724505629e-05" />
+          <joint name="shoulder_lift" type="hinge" axis="0 0 1" pos="0 0 0" range="-1.745329252 1.745329252" armature="0.012" />
+          <geom type="capsule" fromto="0 0 0 -0.11257 -0.028 1.73763e-16" size=".016" contype="2" conaffinity="1" />
+          <body name="lower_arm" pos="-0.11257 -0.028 1.73763e-16" quat="0.7071067812 -5.986128148e-17 -2.580509201e-17 0.7071067812" gravcomp="1">
+            <inertial pos="-0.0980701 0.00324376 0.0182831" quat="0.5107292892 0.5170056865 0.4879663548 0.4834765246" mass="0.104" diaginertia="0.0001602616996 0.0001453036435 2.831245691e-05" />
+            <joint name="elbow_flex" type="hinge" axis="0 0 1" pos="0 0 0" range="-1.69 1.69" armature="0.012" />
+            <geom type="capsule" fromto="0 0 0 -0.1349 0.0052 3.62355e-17" size=".016" contype="2" conaffinity="1" />
+            <body name="wrist" pos="-0.1349 0.0052 3.62355e-17" quat="0.7071067812 9.587217033e-16 -7.513127675e-16 -0.7071067812" gravcomp="1">
+              <inertial pos="-0.000103312 -0.0386143 0.0281156" quat="0.9671433912 0.2542262924 0.001622262926 -0.0001463067301" mass="0.079" diaginertia="3.682647935e-05 2.744737721e-05 1.894344344e-05" />
+              <joint name="wrist_flex" type="hinge" axis="0 0 1" pos="0 0 0" range="-1.658062849 1.658062729" armature="0.012" />
+              <geom type="capsule" fromto="0 0 0 5.55112e-17 -0.0611 0.0181" size=".016" contype="2" conaffinity="1" />
+              <body name="gripper" pos="5.55112e-17 -0.0611 0.0181" quat="0.01720910823 -0.01720910823 0.7068973381 0.7068973381" gravcomp="1">
+                <inertial pos="0.000213627 0.000245138 -0.025187" quat="0.6007173838 0.3559930716 0.3586299499 0.6195095777" mass="0.087" diaginertia="4.337349304e-05 3.772288517e-05 2.428392179e-05" />
+                <joint name="wrist_roll" type="hinge" axis="0 0 1" pos="0 0 0" range="-2.743847297 2.841206309" armature="0.012" />
+                <body name="moving_jaw_so101_v1" pos="0.0202 0.0188 -0.0234" quat="0.7071067812 0.7071067812 -1.853619426e-08 1.853619426e-08" gravcomp="1">
+                  <inertial pos="-0.00157495 -0.0300244 0.0192755" quat="0.6952650469 0.7179650314 -0.02456179937 -0.02300969917" mass="0.012" diaginertia="6.635823975e-06 5.290920121e-06 1.865225904e-06" />
+                  <joint name="gripper" type="hinge" axis="0 0 1" pos="0 0 0" range="-0.1745329776 1.7453292" armature="0.001" />
+                  <geom name="pad1" type="box" size="0.0045 0.0072 0.008" pos="-0.01233 -0.07625 0.0189" euler="0 0 -0.45" priority="2" condim="6" friction="2.3 .035 .001" solref=".004 1" contype="2" conaffinity="1" />
+                </body>
+                <geom name="pad0" type="box" size="0.00525 0.008 0.0072" pos="-0.00675 -0.0002 -0.0972" euler="0 0 0" priority="2" condim="6" friction="2.3 .035 .001" solref=".004 1" contype="2" conaffinity="1" />
+                <site name="tcp" pos="0.0175 -0.00015 -0.0972" size=".002" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+    <body name="block" pos="0.277 0.0175 0.0192">
+      <freejoint />
+      <geom type="box" size="0.019 0.019 0.019" mass=".032" name="cube" />
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="shoulder_pan" joint="shoulder_pan" kp="140" kv="3" ctrlrange="-1.919862177 1.919862177" />
+    <position name="shoulder_lift" joint="shoulder_lift" kp="140" kv="3" ctrlrange="-1.745329252 1.745329252" />
+    <position name="elbow_flex" joint="elbow_flex" kp="140" kv="3" ctrlrange="-1.69 1.69" />
+    <position name="wrist_flex" joint="wrist_flex" kp="140" kv="3" ctrlrange="-1.658062849 1.658062729" />
+    <position name="wrist_roll" joint="wrist_roll" kp="140" kv="3" ctrlrange="-2.743847297 2.841206309" />
+    <position name="gripper" joint="gripper" kp="6" kv="0.16" ctrlrange="-0.1745329776 1.7453292" />
+  </actuator>
+</mujoco>
