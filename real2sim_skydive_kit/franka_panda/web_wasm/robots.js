@@ -27,9 +27,10 @@ window.SkydiveRobots = (() => {
     const sceneSelect = document.getElementById('sceneSelect');
     populate(sceneSelect, scenes, currentScene);
     robotSelect.disabled = false;
-    robotSelect.addEventListener('change', () => {
+    // Older headers defer the robot selector to this controller.
+    robotSelect.onchange ??= () => {
       if (robotSelect.value !== 'panda') location.assign(paths[robotSelect.value]);
-    });
+    };
     sceneSelect.addEventListener('change', () => {
       if (sceneSelect.value !== currentScene()) onSceneChange(sceneSelect.value);
     });

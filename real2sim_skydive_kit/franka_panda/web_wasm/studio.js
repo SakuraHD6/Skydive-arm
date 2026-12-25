@@ -49,7 +49,10 @@
     document.body.prepend(bar);
     for (const [id,label] of Object.entries(additions)) $('robotSelect').add(new Option(label,id));
     $('robotSelect').value = robot;
-    if (robot !== 'panda') $('robotSelect').onchange = e => location.assign(routes[e.target.value]);
+    // The user can leave a scene before its model and physics engine are ready.
+    $('robotSelect').onchange = e => {
+      if (e.target.value !== robot) location.assign(routes[e.target.value]);
+    };
     document.body.classList.add(dual ? 'dual' : 'single', additions[robot] ? 'workbench' : robot.startsWith('piper') ? 'piper' : 'panda');
     document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)));
   }
