@@ -67,5 +67,63 @@
     btn.setAttribute('aria-pressed', String(active));
     btn.title = btn.querySelector('span').textContent = active ? '退出简约' : '简约模式';
   }
-  window.ArmStudio = Object.freeze({ header, icon, progress, toggleLabel, routes, additions });
+  function jogControls({ready=()=>true,stop=()=>{},interval=110}={}) {
+    // One held direction per arm. Do not queue increments faster than physics.
+    const held=new Map();
+    let frame=0;
+    function release(arm) {
+      const press=held.get(arm);
+      if(!press)return;
+      if(press.repeating)stop(arm);
+      press.button.classList.remove('held');
+      held.delete(arm);
+    }
+    function releaseAll() {for(const arm of held.keys())release(arm);}
+    window.addEventListener('blur',releaseAll);
+    window.addEventListener('pagehide',releaseAll);
+    document.addEventListener('visibilitychange',releaseAll);
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')releaseAll();});
+    function bindJog(button,arm,step) {
+      button.style.touchAction='none';
+      button.style.userSelect='none';
+      function start(key) {
+        if(button.disabled)return;
+        release(arm);
+        if(step(false)===false)return;
+        button.classList.add('held');
+        held.set(arm,{button,step,key,next:performance.now()+300,repeating:false});
+        if(!frame)frame=requestAnimationFrame(repeat);
+      }
+      function end(key) {
+        const press=held.get(arm);
+        if(press?.button===button && press.key===key)release(arm);
+      }
+      button.oncontextmenu=e=>e.preventDefault();
+      button.onpointerdown=e=>{
+        if(e.button!==0)return;
+        e.preventDefault();button.setPointerCapture(e.pointerId);start(e.pointerId);
+      };
+      button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>end(e.pointerId);
+      button.onkeydown=e=>{
+        if(e.key!==' '&&e.key!=='Enter')return;
+        e.preventDefault();if(!e.repeat)start(e.key);
+      };
+      button.onkeyup=e=>end(e.key);
+      button.onblur=()=>{end(' ');end('Enter');};
+      button.onclick=e=>{if(e.detail===0)step(false);};
+    }
+    function repeat(time) {
+      frame=0;
+      for(const [arm,press] of held) {
+        if(press.button.disabled || !press.button.getClientRects().length){release(arm);continue;}
+        if(time<press.next || !ready(arm))continue;
+        press.repeating=true;
+        press.next=time+interval;
+        if(press.step(true)===false)release(arm);
+      }
+      if(held.size)frame=requestAnimationFrame(repeat);
+    }
+    return {bind:bindJog,release,releaseAll};
+  }
+  window.ArmStudio = Object.freeze({ header, icon, jogControls, progress, toggleLabel, routes, additions });
 })();

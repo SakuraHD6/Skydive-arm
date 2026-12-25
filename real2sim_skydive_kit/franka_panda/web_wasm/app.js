@@ -20,13 +20,17 @@
   let count = 0;
   let lastAction = '正在加载本地仿真';
   let grid = false;
+  const jog = ArmStudio.jogControls();
+  function bindJog(el, action, label) {
+    jog.bind(el, 'single', () => !busy && !!api && execute(action, label));
+  }
 
   function button(label, action, text = label) {
     const el = document.createElement('button');
     el.type = 'button';
     el.textContent = text;
     el.setAttribute('aria-label', label);
-    el.addEventListener('click', () => run(() => action(), label));
+    bindJog(el, action, label);
     actionButtons.push(el);
     return el;
   }
@@ -40,22 +44,26 @@
   }
   async function run(fn, label = '') {
     if (busy || !api) return;
-    setBusy(true, label);
+    jog.releaseAll(); setBusy(true, label);
+    await new Promise(requestAnimationFrame);
+    try { execute(fn, label); } finally { setBusy(false); }
+  }
+  function execute(fn, label) {
     $('warning').textContent = '';
-    await new Promise((resolve) => requestAnimationFrame(resolve));
     try {
       const result = fn();
       count += 1;
       lastAction = label || '已完成';
       render(result || api.getState());
       view.draw();
+      return true;
     } catch (error) {
       $('warning').textContent = `⚠ ${error.message}`;
       lastAction = '动作未执行，请调整目标';
+      return false;
     } finally {
       $('actionCount').textContent = String(count);
       $('lastAction').textContent = lastAction;
-      setBusy(false);
     }
   }
   function render(s) {
@@ -135,7 +143,8 @@
     document.querySelectorAll('[data-frame]').forEach((b) => b.classList.toggle('active', b === el));
   }));
   document.querySelectorAll('[data-grip]').forEach((el) => el.addEventListener('click', () => run(() => api.setGripper(Number(el.dataset.grip)), el.textContent)));
-  document.querySelectorAll('[data-grip-delta]').forEach((el) => el.addEventListener('click', () => run(() => api.setGripper(Math.max(0, Math.min(80, state.gripperMm + Number(el.dataset.gripDelta)))), el.title)));
+  document.querySelectorAll('[data-grip-delta]').forEach((el) => bindJog(el,
+    () => api.setGripper(Math.max(0, Math.min(80, state.gripperMm + Number(el.dataset.gripDelta)))), el.title));
   $('gripperRange').addEventListener('change', () => run(() => api.setGripper(Number($('gripperRange').value)), '调整夹爪开度'));
   $('jointEye').addEventListener('click', () => {
     const open = $('jointPanel').classList.contains('closed');
@@ -166,7 +175,7 @@
     else if (!$('taskList').hidden) taskMenu(false);
     manual?.stop();
   });
-  $('btnHold').addEventListener('click', () => { manual?.stop(); lastAction = '保持当前关节与夹爪'; $('lastAction').textContent = lastAction; });
+  $('btnHold').addEventListener('click', () => { jog.releaseAll(); manual?.stop(); lastAction = '保持当前关节与夹爪'; $('lastAction').textContent = lastAction; });
   $('btnReset').addEventListener('click', () => run(() => { count = -1; return api.reset(); }, '重置当前任务'));
   $('btnRecenter').addEventListener('click', () => { view?.resetView(); view?.draw(); });
   $('btnGrid').addEventListener('click', () => {

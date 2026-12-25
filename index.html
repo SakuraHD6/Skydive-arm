@@ -101,25 +101,25 @@
     </div>
     <div class="grid">
       <a class="card" href="real2sim_skydive_kit/franka_panda/web_wasm/arms/?robot=sawyer">
-        <img src="docs/sawyer.webp" alt="红色 Sawyer 机械臂和绿色积木">
+        <img src="docs/sawyer.webp?v=fb613fcf22" alt="红色 Sawyer 机械臂和绿色积木">
         <div class="caption"><h2>Sawyer <span class="tag">单臂</span></h2>
           <p>用七轴机械臂调整夹爪姿态，将积木放到绿色标记内。</p>
           <span class="arrow"><svg aria-hidden="true"><use href="#arrow"/></svg></span></div>
       </a>
       <a class="card dual" href="real2sim_skydive_kit/franka_panda/web_wasm/arms/?robot=xle_dual">
-        <img src="docs/xle_dual.webp" alt="XLeRobot 双臂和工作台上的两块积木">
+        <img src="docs/xle_dual.webp?v=f4fa45b3ea" alt="XLeRobot 双臂和工作台上的两块积木">
         <div class="caption"><h2>XLeRobot <span class="tag">双臂</span></h2>
           <p>固定底盘，分别控制双臂。可切换头部视角、双腕相机和全景。</p>
           <span class="arrow"><svg aria-hidden="true"><use href="#arrow"/></svg></span></div>
       </a>
       <a class="card" href="real2sim_skydive_kit/franka_panda/web_wasm/arms/?robot=so101">
-        <img src="docs/so101.webp" alt="黄色 SO-101 和桌面上的抓取目标">
+        <img src="docs/so101.webp?v=091207a65c" alt="黄色 SO-101 和桌面上的抓取目标">
         <div class="caption"><h2>SO-101 <span class="tag">单臂</span></h2>
           <p>调整五轴机械臂的俯仰和滚转，用单侧活动夹爪抓取积木。</p>
           <span class="arrow"><svg aria-hidden="true"><use href="#arrow"/></svg></span></div>
       </a>
       <a class="card dual" href="real2sim_skydive_kit/franka_panda/web_wasm/arms/?robot=so101_dual">
-        <img src="docs/so101_dual.webp" alt="两台独立的 SO-101 和两个同色目标区">
+        <img src="docs/so101_dual.webp?v=a4aa5e8c39" alt="两台独立的 SO-101 和两个同色目标区">
         <div class="caption"><h2>SO-101 <span class="tag">双臂</span></h2>
           <p>独立操控两台桌面机械臂，将积木分别放回同色区域。</p>
           <span class="arrow"><svg aria-hidden="true"><use href="#arrow"/></svg></span></div>
@@ -154,10 +154,10 @@
       <dl>
         <dt>切换场景</dt><dd>在顶部选择机械臂和任务。点击 Skydive 标志可返回首页。</dd>
         <dt>观看演示</dt><dd>Sawyer、SO-101 和 XLeRobot 可点击“演示抓取”，从初始位置完成一次积木归位。点击“停止演示”或使用手动控制即可接管。</dd>
-        <dt>移动夹爪</dt><dd>用 X、Y、Z 平移。SO-101 和 XLeRobot 可调俯仰、滚转，其他机型可调 Rx、Ry、Rz。靠近目标时可以调小步长。</dd>
-        <dt>抓取物体</dt><dd>对准物体后用夹爪按钮或开度滑块夹紧。抓取依靠刚体接触和摩擦。</dd>
+        <dt>移动夹爪</dt><dd>点按加减键移动一步，按住连续移动，松开停止。用 X、Y、Z 平移。SO-101 和 XLeRobot 可调俯仰、滚转，其他机型可调 Rx、Ry、Rz。</dd>
+        <dt>抓取物体</dt><dd>将指垫降到物体两侧，再点击夹紧。滑块设置目标开度，毫米读数显示实际间距。夹住积木时，读数应接近积木宽度。</dd>
         <dt>调节关节</dt><dd>切换到“关节角”后逐个调整关节。双臂场景可以分别控制左右臂。</dd>
-        <dt>查看视角</dt><dd>拖动主视角旋转，滚轮缩放，双击复位。XLeRobot 还可切换至头部视角或全景查看整机。</dd>
+        <dt>查看视角</dt><dd>拖动主视角旋转，滚轮缩放，双击复位。Sawyer、SO-101 和 XLeRobot 可切换俯视，单臂还提供侧视。XLeRobot 可切换头部视角和全景。</dd>
       </dl>
     </details>
   </main>

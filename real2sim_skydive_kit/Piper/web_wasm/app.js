@@ -7,15 +7,24 @@
   const pose = [], jointRows = [];
   const axes = [['X', '前后'], ['Y', '左右'], ['Z', '上下'], ['Rx', '滚转'], ['Ry', '俯仰'], ['Rz', '偏航']];
   function busySet(v) { busy = v; document.querySelectorAll('button,input').forEach(b => { b.disabled = v; }); $('busyToast').classList.toggle('show', v); }
+  const jog = ArmStudio.jogControls();
+  function bindJog(el, action, label) {
+    jog.bind(el, 'single', () => !busy && !!sim && execute(action, label));
+  }
   async function run(fn, label) {
     if (busy || !sim) return;
-    busySet(true); $('warning').textContent = ''; await new Promise(requestAnimationFrame);
+    jog.releaseAll(); busySet(true); await new Promise(requestAnimationFrame);
+    try { execute(fn, label); } finally { busySet(false); }
+  }
+  function execute(fn, label) {
+    $('warning').textContent = '';
     try {
-      await fn(); $('lastAction').textContent = label;
+      fn(); $('lastAction').textContent = label;
       $('actionCount').textContent = String(label === '重置场景' ? (count = 0) : ++count);
+      return true;
     }
-    catch (e) { $('warning').textContent = e.message; $('lastAction').textContent = '动作未执行'; }
-    finally { render(); busySet(false); }
+    catch (e) { $('warning').textContent = e.message; $('lastAction').textContent = '动作未执行'; return false; }
+    finally { render(); }
   }
   function render() {
     if (!sim) return;
@@ -45,7 +54,7 @@
     for (const sign of [-1, 1]) {
       const b = document.createElement('button'); b.textContent = sign < 0 ? '−' : '+';
       b.setAttribute('aria-label', `${name} ${sign < 0 ? '减少' : '增加'}`);
-      b.onclick = () => run(() => { const d = [0, 0, 0, 0, 0, 0]; d[i] = sign * (i < 3 ? mm : deg); sim.moveEE(side, d, frame); }, `${name} ${sign < 0 ? '减少' : '增加'}`);
+      bindJog(b, () => { const d = [0, 0, 0, 0, 0, 0]; d[i] = sign * (i < 3 ? mm : deg); sim.moveEE(side, d, frame); }, b.getAttribute('aria-label'));
       row.append(b); if (sign < 0) { const span = document.createElement('span'); span.innerHTML = `${name}<small>${desc}</small>`; row.append(span); }
     }
     $(i < 3 ? 'translationControls' : 'rotationControls').append(row);
@@ -56,7 +65,12 @@
     const [l, h] = PiperKinematics.limits[i].map(v => v * 180 / Math.PI), row = document.createElement('div');
     row.className = 'joint-row'; row.innerHTML = `<label>J${i + 1}</label><input type="range" min="${l}" max="${h}" step=".1" aria-label="J${i+1} 关节角"><output>—</output>`;
     const input = row.querySelector('input'), out = row.querySelector('output');
-    for (const sign of [-1, 1]) { const b = document.createElement('button'); b.textContent = sign < 0 ? '−' : '+'; b.setAttribute('aria-label', 'J' + (i + 1) + (sign < 0 ? ' 减少' : ' 增加')); b.onclick = () => run(() => { const q = sim.getState().jointsDeg; q[i] += sign; sim.setJoints(side, q); }, `J${i + 1}`); row.append(b); }
+    for (const sign of [-1, 1]) {
+      const b = document.createElement('button'); b.textContent = sign < 0 ? '−' : '+';
+      b.setAttribute('aria-label', 'J' + (i + 1) + (sign < 0 ? ' 减少' : ' 增加'));
+      bindJog(b, () => { const q = sim.getState().jointsDeg; q[i] += sign; sim.setJoints(side, q); }, 'J' + (i + 1));
+      row.append(b);
+    }
     input.onchange = () => run(() => { const q = sim.getState().jointsDeg; q[i] = Number(input.value); sim.setJoints(side, q); }, `设定 J${i + 1}`);
     $('jointControls').append(row); jointRows.push({ input, out });
   }
@@ -67,7 +81,7 @@
   }
   {
     document.querySelectorAll('[data-frame]').forEach(b => b.onclick = () => { frame = b.dataset.frame; document.querySelectorAll('[data-frame]').forEach(x => x.classList.toggle('active', x === b)); });
-    document.querySelectorAll('[data-grip-delta]').forEach(b => b.onclick = () => run(() => sim.setGripper(side, Math.max(0, Math.min(70, sim.getState().gripperMm + Number(b.dataset.gripDelta)))), b.title));
+    document.querySelectorAll('[data-grip-delta]').forEach(b => bindJog(b, () => sim.setGripper(side, Math.max(0, Math.min(70, sim.getState().gripperMm + Number(b.dataset.gripDelta)))), b.title));
     document.querySelectorAll('[data-grip]').forEach(b => b.onclick = () => run(() => sim.setGripper(side, Number(b.dataset.grip)), b.textContent));
     $('gripperRange').onchange = () => run(() => sim.setGripper(side, Number($('gripperRange').value)), '调整夹爪');
     $('btnReset').onclick = () => run(() => sim.reset(), '重置场景'); $('btnHold').onclick = () => run(() => sim.hold(), '保持当前姿态');

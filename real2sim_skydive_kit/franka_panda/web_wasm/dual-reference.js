@@ -44,7 +44,7 @@
       $('jointEye').setAttribute('aria-expanded', String(open));
       $('jointEye').setAttribute('aria-label', open ? '收起关节角控制' : '展开关节角控制');
     };
-    const jointRows = [];
+    const jointRows = [], jointJog = ArmStudio.jogControls();
     for (const side of sides) {
       const panel = document.createElement('section');
       panel.className = 'panel joint-panel ' + side;
@@ -56,10 +56,12 @@
         for (const sign of [-1, 1]) {
           const b = document.createElement('button'); b.type = 'button'; b.textContent = sign < 0 ? '−' : '+';
           b.setAttribute('aria-label', `${names[side]} J${i + 1} ${sign < 0 ? '减小' : '增大'} 1 度`);
-          b.onclick = () => run(() => {
+          jointJog.bind(b, side, () => run(() => {
             const q = adapter.getState(api)[side].jointsDeg.slice(); q[i] += sign;
             adapter.setJoints(api, side, q); render(adapter.getState(api));
-          }); row.append(b);
+            return true;
+          }) === true);
+          row.append(b);
         }
         slider.onchange = () => run(() => {
           const q = adapter.getState(api)[side].jointsDeg.slice(); q[i] = Number(slider.value);
@@ -120,6 +122,7 @@
     const active = new Map();
     let pending = [], request = 0;
     function stop() {
+      jointJog.releaseAll();
       for (const press of active.values()) press.el.classList.remove('held');
       active.clear(); pending = []; cancelAnimationFrame(request); request = 0;
     }

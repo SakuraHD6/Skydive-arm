@@ -47,13 +47,13 @@
                       <body name="hand" pos="0 0 0.12" quat="-0.7071067812 0 0.7071067812 0" gravcomp="1">
                         <body name="rightclaw" pos="0 -0.05 0" quat="1 0 0 0" gravcomp="1">
                           <inertial pos="0 0 0" quat="1 0 0 0" mass="0.0162" diaginertia="1.2636e-06 1.215e-05 1.09836e-05" />
-                          <joint name="r_close" type="slide" axis="0 1 0" pos="0 0 0" range="0 0.04" armature="0.02" />
+                          <joint name="r_close" type="slide" axis="0 1 0" pos="0 0 0" range="0 .043" armature="0.02" />
                           <body name="rightpad" pos="0 0.003 0" quat="1 0 0 0" gravcomp="1" />
                           <geom name="pad0" type="box" size="0.045 0.004 0.015" pos="0 0.003 0" euler="0 0 0" priority="2" condim="6" friction="2.3 .035 .001" solref=".004 1" contype="2" conaffinity="1" />
                         </body>
                         <body name="leftclaw" pos="0 0.05 0" quat="1 0 0 0" gravcomp="1">
                           <inertial pos="0 0 0" quat="1 0 0 0" mass="0.0162" diaginertia="1.2636e-06 1.215e-05 1.09836e-05" />
-                          <joint name="l_close" type="slide" axis="0 1 0" pos="0 0 0" range="-0.03 0" armature="0.02" />
+                          <joint name="l_close" type="slide" axis="0 1 0" pos="0 0 0" range="-.043 0" armature="0.02" />
                           <body name="leftpad" pos="0 -0.003 0" quat="1 0 0 0" gravcomp="1" />
                           <geom name="pad1" type="box" size="0.045 0.004 0.015" pos="0 -0.003 0" euler="0 0 0" priority="2" condim="6" friction="2.3 .035 .001" solref=".004 1" contype="2" conaffinity="1" />
                         </body>
@@ -76,6 +76,9 @@
       <geom type="box" size="0.024 0.024 0.024" mass=".032" name="cube" />
     </body>
   </worldbody>
+  <contact>
+    <pair geom1="pad0" geom2="pad1" solref=".004 1" />
+  </contact>
   <actuator>
     <position name="right_j0" joint="right_j0" kp="2200" kv="110" ctrlrange="-3.0503 3.0503" />
     <position name="right_j1" joint="right_j1" kp="2200" kv="110" ctrlrange="-3.8 -0.5" />
@@ -84,7 +87,7 @@
     <position name="right_j4" joint="right_j4" kp="2200" kv="110" ctrlrange="-2.9761 2.9761" />
     <position name="right_j5" joint="right_j5" kp="2200" kv="110" ctrlrange="-2.9761 2.9761" />
     <position name="right_j6" joint="right_j6" kp="2200" kv="110" ctrlrange="-4.7124 4.7124" />
-    <position name="r_close" joint="r_close" kp="2200" kv="18" ctrlrange="0 0.04" />
-    <position name="l_close" joint="l_close" kp="2200" kv="18" ctrlrange="-0.03 0" />
+    <position name="r_close" joint="r_close" kp="220" kv="6" ctrlrange="0 .043" forcerange="-8 8" />
+    <position name="l_close" joint="l_close" kp="220" kv="6" ctrlrange="-.043 0" forcerange="-8 8" />
   </actuator>
 </mujoco>

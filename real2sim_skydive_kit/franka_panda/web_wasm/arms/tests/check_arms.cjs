@@ -4,6 +4,73 @@ const {chromium} = require('playwright');
 const base = process.argv[2];
 const proxy = process.argv[3];
 const ids = ['sawyer','so101','so101_dual','xle_dual'];
+async function controls(page,id,count) {
+  const reset=()=>page.locator('#btnReset').click();
+  const finish=()=>page.evaluate(()=>armLab.sim.advance(850));
+  const snaps=()=>page.evaluate(()=>{
+    const {sim}=armLab;
+    return sim.arms.map(a=>({gap:sim.gap(a),x:sim.tcp(a).x,q:sim.values(a)[0],goal:a.goal}));
+  });
+  const panels=page.locator('#panels article');
+  const original=await snaps();
+  for(let i=0;i<count;i++) {
+    const panel=panels.nth(i);
+    await panel.getByRole('button',{name:'夹紧'}).click();await finish();
+    const closed=await snaps();
+    assert(Math.abs(closed[i].gap)<.0001,'empty finger gap '+id);
+    if(count===2)assert(Math.abs(original[1-i].gap-closed[1-i].gap)<.0001);
+    const slider=panel.locator('input');
+    await slider.press('ArrowRight');await finish();
+    assert((await snaps())[i].gap>.0003);
+    await panel.getByRole('button',{name:'张开'}).click();await finish();
+    assert(Math.abs((await snaps())[i].gap-original[i].gap)<.0001);
+  }
+  const minus=panels.first().locator('.jogs button').first();
+  await minus.click();await finish();
+  assert(Math.abs(original[0].x-(await snaps())[0].x-.005)<.0003,'one step per tap');
+  await reset();await minus.hover();await page.mouse.down();
+  await page.waitForFunction(x=>armLab.sim.tcp(armLab.sim.arms[0]).x<x-.010,original[0].x,{timeout:8000});
+  await page.mouse.move(1,1);await page.mouse.up();
+  const stopped=await snaps();await finish();await page.waitForTimeout(420);
+  const after=await snaps();
+  assert.deepEqual(stopped[0].goal,after[0].goal,'queued motion after pointerup');
+  if(count===2)assert.deepEqual(after[1].goal,original[1].goal);
+  await reset();await page.locator('#mode button').last().click();
+  await minus.focus();await page.keyboard.down('Space');
+  await page.waitForFunction(q=>armLab.sim.values(armLab.sim.arms[0])[0]<q-.13,original[0].q,{timeout:8000});
+  await page.keyboard.up('Space');
+  assert.equal(await page.locator('.held').count(),0);
+  await minus.hover();await page.mouse.down();
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+  await page.mouse.up();assert.equal(await page.locator('.held').count(),0);
+  await minus.hover();await page.mouse.down();
+  await page.locator('#mode button').first().evaluate(button=>button.click());
+  await page.mouse.up();assert.equal(await page.locator('.held').count(),0);
+  await reset();await page.locator('#mode button').first().click();
+  const touch=await page.context().newCDPSession(page);
+  try {
+    const {x,y,width,height}=await minus.boundingBox();
+    const point={x:x+width/2,y:y+height/2};
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+    await page.waitForFunction(x=>armLab.sim.tcp(armLab.sim.arms[0]).x<x-.008,original[0].x,{timeout:8000});
+    await touch.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+    assert.equal(await page.locator('.held').count(),0);
+  } finally {await touch.detach();}
+  await reset();
+  // Use only the visible motion and gripper controls for the manual lift.
+  await page.locator('#distance button').last().click();
+  const down=panels.first().getByRole('button',{name:'Z 减少',exact:true});
+  const up=panels.first().getByRole('button',{name:'Z 增加',exact:true});
+  const steps=id==='sawyer'?7:4;
+  for(let j=0;j<steps;j++){await down.click();await finish();}
+  await panels.first().getByRole('button',{name:'夹紧'}).click();await finish();
+  for(let j=0;j<steps;j++){await up.click();await finish();}
+  const lifted=await page.evaluate(()=>{const {sim}=armLab;return sim.position(sim.arms[0].block).z;});
+  assert(lifted>.08,id+' button grasp '+lifted);
+  await panels.first().getByRole('button',{name:'张开'}).click();await finish();
+  assert(await page.evaluate(()=>{const {sim}=armLab;return Math.abs(sim.position(sim.arms[0].block).z-sim.config.size)<.002;}));
+  await reset();console.log(id,'button lift',lifted,'held travel mm',1000*(original[0].x-after[0].x));
+}
 async function verify(page,id) {
   await page.setViewportSize({width:1440,height:900});
   await page.goto(base+'?robot='+id,{waitUntil:'domcontentloaded',timeout:90000});
@@ -33,6 +100,7 @@ async function verify(page,id) {
       if(a.goal[0]!==a.limits[0][1]) throw Error('joint clamp');
       sim.reset();sim.grip(a,true);sim.advance(600);
       if(Math.abs(sim.values(a).at(-1)-a.closed.at(-1))>.003) throw Error('gripper');
+      if(Math.abs(sim.gap(a))>.0001)throw Error('empty gap');
       // Independent manual motion also needs to lift a free block without playback.
       sim.reset();
       const travel=sim.config.robot==='sawyer' ? .14 : .083;
@@ -44,7 +112,10 @@ async function verify(page,id) {
     }
     for(let pass=0;pass<2;pass++) {
       sim.demo();sim.advance(2800);
-      for(const a of sim.arms) report.lift.push(sim.position(a.block).z);
+      for(const a of sim.arms) {
+        report.lift.push(sim.position(a.block).z);
+        if(Math.abs(sim.gap(a)-2*sim.config.size)>.001)throw Error('loaded gap');
+      }
       report.touch.push(sim.contacts);
       sim.advance(5400);
       report.placed.push(sim.success()&&!sim.playing);
@@ -60,6 +131,7 @@ async function verify(page,id) {
   assert(results.jogs.every(Boolean)&&results.independent);
   assert(results.placed.every(Boolean)&&results.lift.every(x=>x>.08)&&results.error.every(x=>x<.003));
   assert(results.touch.every(x=>x>=count*2));
+  await controls(page,id,count);
   await page.locator('#mode button').last().click();
   assert.equal(await page.locator('.jogs span').count(),(id==='sawyer'?7:5)*count);
   await page.locator('.jogs button').first().click();
@@ -72,6 +144,9 @@ async function verify(page,id) {
   for(const button of await page.locator('.swap-btn').all()) {
     await button.click();assert((await page.evaluate(()=>armLab.view.order[0])).endsWith('wrist'));await button.click();
   }
+  await page.locator('#overhead').click();
+  if(count===1)await page.locator('#sideView').click();
+  await page.locator('#recenter').click();
   if(id==='xle_dual') {
     await page.locator('#head').click();assert.equal(await page.evaluate(()=>armLab.view.order[0]),'head');
     await page.locator('#wide').click();assert.equal(await page.evaluate(()=>armLab.view.order[0]),'main');
@@ -89,7 +164,7 @@ async function verify(page,id) {
   const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',headless:true,
     args:['--enable-unsafe-swiftshader'],...(proxy?{proxy:{server:proxy}}:{})});
   try {
-    const page=await browser.newPage();const errors=[];
+    const page=await browser.newPage({hasTouch:true});const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('favicon.ico'))errors.push(r.status()+' '+r.url());});
     for(const id of ids) await verify(page,id);

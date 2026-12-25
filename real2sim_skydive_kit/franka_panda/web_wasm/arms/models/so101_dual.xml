@@ -82,18 +82,22 @@
       <geom type="box" size="0.019 0.019 0.019" mass=".032" name="Rcube" />
     </body>
   </worldbody>
+  <contact>
+    <pair geom1="Lpad0" geom2="Lpad1" solref=".004 1" />
+    <pair geom1="Rpad0" geom2="Rpad1" solref=".004 1" />
+  </contact>
   <actuator>
     <position name="L_shoulder_pan" joint="L_shoulder_pan" kp="140" kv="3" ctrlrange="-1.919862177 1.919862177" />
     <position name="L_shoulder_lift" joint="L_shoulder_lift" kp="140" kv="3" ctrlrange="-1.745329252 1.745329252" />
     <position name="L_elbow_flex" joint="L_elbow_flex" kp="140" kv="3" ctrlrange="-1.69 1.69" />
     <position name="L_wrist_flex" joint="L_wrist_flex" kp="140" kv="3" ctrlrange="-1.658062849 1.658062729" />
     <position name="L_wrist_roll" joint="L_wrist_roll" kp="140" kv="3" ctrlrange="-2.743847297 2.841206309" />
-    <position name="L_gripper" joint="L_gripper" kp="6" kv="0.16" ctrlrange="-0.1745329776 1.7453292" />
+    <position name="L_gripper" joint="L_gripper" kp="1.2" kv="0.07" ctrlrange="-0.1745329776 1.7453292" forcerange="-.4 .4" />
     <position name="R_shoulder_pan" joint="R_shoulder_pan" kp="140" kv="3" ctrlrange="-1.919862177 1.919862177" />
     <position name="R_shoulder_lift" joint="R_shoulder_lift" kp="140" kv="3" ctrlrange="-1.745329252 1.745329252" />
     <position name="R_elbow_flex" joint="R_elbow_flex" kp="140" kv="3" ctrlrange="-1.69 1.69" />
     <position name="R_wrist_flex" joint="R_wrist_flex" kp="140" kv="3" ctrlrange="-1.658062849 1.658062729" />
     <position name="R_wrist_roll" joint="R_wrist_roll" kp="140" kv="3" ctrlrange="-2.743847297 2.841206309" />
-    <position name="R_gripper" joint="R_gripper" kp="6" kv="0.16" ctrlrange="-0.1745329776 1.7453292" />
+    <position name="R_gripper" joint="R_gripper" kp="1.2" kv="0.07" ctrlrange="-0.1745329776 1.7453292" forcerange="-.4 .4" />
   </actuator>
 </mujoco>

@@ -27,7 +27,7 @@ window.createArmView = function (sim, library, binary, canvases) {
     return mats.get(color);
   }
   function frame(name) {
-    const id=sim.body(name);
+    const id=typeof name==='number'?name:sim.body(name);
     if (!frames.has(id)) {
       const group=new T.Group();scene.add(group);frames.set(id,group);
     }
@@ -77,11 +77,15 @@ window.createArmView = function (sim, library, binary, canvases) {
   }
   if (saw) {
     box(frame('screen'),ink,[0,0,.001],[.233,.131,.008],.003);
+    cylinder(frame('right_hand'),steel,[0,0,.015],.032,.034);
     box(frame('hand'),graphite,[-.048,0,0],[.026,.119,.041],.005);
     for (const side of ['right','left']) {
       box(frame(side+'claw'),steel,[-.002,0,0],[.093,.006,.031],.002);
-      box(frame(side+'pad'),ink,[0,0,0],[.09,.008,.03],.002);
     }
+  }
+  // Draw the rubber surfaces from the same MJCF boxes used for contact.
+  for(const arm of sim.arms) for(const pad of arm.fingers) {
+    box(frame(pad.bodyId),xle?0x647684:ink,pad.pos,pad.size.map(v=>2*v),.0006).quaternion.copy(pad.quat);
   }
   if (xle) {
     // Upstream provides a transparent collision box between the wheel deck and
@@ -131,11 +135,17 @@ window.createArmView = function (sim, library, binary, canvases) {
   const main=cameras.main=camera();main.up.set(0,0,1);
   const target=new V(), back=new V();
   let radius,az,alt,zoom;
+  // Main presets use a Z-up orbit. Wrist presets use metres along the
+  // tool's approach and normal axes, followed by the vertical field of view.
+  const preset={
+    sawyer:{look:[.33,.035,.327],distance:1.52,yaw:-.67,pitch:.51,wrist:[.19,.112,.035,.011,46]},
+    so101:{look:[.166,-.018,.101],distance:.702,yaw:-.86,pitch:.49,wrist:[.14,.09,.038,.013,41]},
+    so101_dual:{look:[.166,0,.112],distance:.748,yaw:-.42,pitch:.54,wrist:[.14,.09,.038,.013,41]},
+    xle_dual:{look:[.22,0,.125],distance:1.01,yaw:-.39,pitch:.49,wrist:[.146,.082,.038,.012,45]}
+  }[robot+(dual?'_dual':'')];
   function reset() {
-    target.set(...(saw ? [.31,.025,.345] : xle ? [.222,0,.113] : [.146,0,dual ? .132 : .094]));
-    radius=saw ? 1.39 : xle ? .99 : dual ? .765 : .665;
-    az=saw ? -.84 : xle ? -.53 : dual ? -.4 : -.96;
-    alt=xle ? .40 : dual ? .51 : .37;zoom=1;dirty=true;
+    target.set(...preset.look);radius=preset.distance;az=preset.yaw;
+    alt=preset.pitch;zoom=1;dirty=true;
   }
   reset();
   for (const arm of sim.arms) {
@@ -152,11 +162,21 @@ window.createArmView = function (sim, library, binary, canvases) {
     cameras[arm.side+'wrist']=camera();
   }
   if (xle) {
-    const head=cameras.head=camera();head.up.set(0,0,1);head.fov=67;
-    head.position.set(-.035,0,.301);head.lookAt(.39,0,.04);
+    const head=cameras.head=camera();head.up.set(0,0,1);
+    head.position.copy(sim.position(sim.body('head_tilt_link'))).add(new V(.031,0,-.014));
+    head.lookAt(.365,0,.069);
   }
   const order=['main',...sim.arms.map(a=>a.side+'wrist')];
   function swap(i) { [order[0],order[i]]=[order[i],order[0]];dirty=true; }
+  function overhead() {
+    // A slight front offset keeps the wrist from hiding the block beneath it.
+    recenter();target.set(saw ? .43 : xle ? .34 : .19,dual ? 0 : saw ? .065 : -.035,.04);
+    radius=saw ? 1.37 : xle ? .86 : dual ? .82 : .73;az=0;alt=1.07;
+  }
+  function sideView() {
+    recenter();az=-Math.PI/2;alt=.14;
+    target.set(saw ? .31 : .18,0,saw ? .34 : .12);
+  }
   function wide() {
     const idx=order.findIndex(name=>name==='main'||name==='head');
     if (idx!==0) swap(idx);
@@ -196,9 +216,10 @@ window.createArmView = function (sim, library, binary, canvases) {
       const cam=cameras[a.side+'wrist'], r=sim.rotation(a.handId), p=sim.tcp(a);
       const axis=new V(...a.approach).applyQuaternion(r), span=new V(...a.span).applyQuaternion(r);
       const offset=span.cross(axis).normalize();
-      cam.up.copy(offset);cam.fov=saw?59:57;
-      cam.position.copy(p).addScaledVector(axis,saw?-.16:-.118).addScaledVector(offset,saw?.097:.073);
-      cam.lookAt(p.addScaledVector(axis,.023));
+      const [back,height,depth,shift]=preset.wrist;
+      cam.up.copy(offset);
+      cam.position.copy(p).addScaledVector(axis,-back).addScaledVector(offset,height);
+      cam.lookAt(p.addScaledVector(axis,depth).addScaledVector(offset,shift));
     }
     const dpr=Math.min(window.devicePixelRatio,1.6);
     canvases.forEach((el,i)=>{
@@ -210,6 +231,12 @@ window.createArmView = function (sim, library, binary, canvases) {
         const fit=Math.max(1,(dual?1.46:1.12)/cam.aspect);
         back.set(Math.cos(az)*Math.cos(alt),Math.sin(az)*Math.cos(alt),Math.sin(alt));
         cam.position.copy(target).addScaledVector(back,radius*zoom*fit);cam.lookAt(target);
+        if(xle && !i && window.matchMedia('(max-width:760px)').matches)cam.setViewOffset(w,h,0,-h*.055,w,h);
+        else if(cam.view?.enabled)cam.clearViewOffset();
+      } else {
+        const base=cam===cameras.head?62:preset.wrist[4];
+        const fit=Math.max(1,(cam===cameras.head?1.35:1.08)/cam.aspect);
+        cam.fov=2*Math.atan(Math.tan(base*Math.PI/360)*fit)*180/Math.PI;
       }
       cam.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.render(scene,cam);
       paint[i].drawImage(renderer.domElement,0,0);
@@ -219,5 +246,5 @@ window.createArmView = function (sim, library, binary, canvases) {
     order.splice(0,order.length,'main',...sim.arms.map(a=>a.side+'wrist'));
     reset();
   }
-  return {render,recenter,swap,toggleHead,wide,order};
+  return {render,recenter,overhead,sideView,swap,toggleHead,wide,order};
 };

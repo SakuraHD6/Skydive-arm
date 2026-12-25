@@ -18,13 +18,30 @@ window.createArmSimulation = function (mj, xml, config) {
   const arms = config.arms.map(spec => {
     const names = spec.joints.concat(spec.pads);
     const {goal:goalPoint, ...arm}=spec;
-    return {...arm, goalPoint, handId:body(spec.hand), block:body(spec.side + 'block'),
+    const fingers = [0,1].map(i => {
+      const g=id('GEOM',spec.side+'pad'+i);
+      const [w,x,y,z]=model.geom_quat.slice(g*4,g*4+4);
+      return {g,bodyId:model.geom_bodyid[g],size:model.geom_size.slice(g*3,g*3+3),
+        pos:model.geom_pos.slice(g*3,g*3+3),quat:new T.Quaternion(x,y,z,w)};
+    });
+    return {...arm, fingers, goalPoint, handId:body(spec.hand), block:body(spec.side + 'block'),
       drives:names.map(name => id('ACTUATOR', name)),
       addr:names.map(name => model.jnt_qposadr[id('JOINT', name)])};
   });
   const tcp = (a, d = data) => new V(...a.tcp).applyQuaternion(rotation(a.handId, d)).add(position(a.handId, d));
   const values = a => a.addr.map(i => data.qpos[i]);
   const current = a => a.drives.map(i => data.ctrl[i]);
+  // Project each contact box onto the closing axis, including hinge rotation.
+  function gap(a) {
+    const axis=new V(...a.span).applyQuaternion(rotation(a.handId));
+    const faces=a.fingers.map(({g,size},i)=>{
+      const center=new V().fromArray(data.geom_xpos,3*g).dot(axis);
+      const m=data.geom_xmat, j=9*g;
+      const extent=size.reduce((s,v,k)=>s+v*Math.abs(axis.x*m[j+k]+axis.y*m[j+k+3]+axis.z*m[j+k+6]),0);
+      return center+(i ? -extent : extent);
+    });
+    return faces[1]-faces[0];
+  }
   const success = () => arms.every(a => {
     const p = position(a.block);
     return Math.abs(p.z-config.size)<.002 && Math.hypot(p.x-a.goalPoint[0], p.y-a.goalPoint[1])<config.size*.85;
@@ -53,7 +70,7 @@ window.createArmSimulation = function (mj, xml, config) {
     }
     return matrix.map(r => r.at(-1));
   }
-  function jog(a, axis, delta) {
+  function jog(a, axis, delta, duration) {
     const n = a.joints.length, q = a.goal.slice(0,n), start = sample(a,q);
     const dest = start.p.clone(), orient = start.r.clone();
     const pitch = config.robot==='xle' ? [-1,1,1] : [1,1,1];
@@ -66,7 +83,7 @@ window.createArmSimulation = function (mj, xml, config) {
       const here = sample(a,q);
       const error = dest.clone().sub(here.p).toArray().concat(n===7 ? orientationDiff(orient,here.r) : [.16*(tilt-sum(q)),.16*(roll-q[4])]);
       if (Math.hypot(...error)<.00015) {
-        move(a,q.concat(a.goal.slice(n)));
+        move(a,q.concat(a.goal.slice(n)),duration);
         return true;
       }
       const columns = q.map((_,i) => {
@@ -85,16 +102,28 @@ window.createArmSimulation = function (mj, xml, config) {
   let sequence = [], remaining = 0;
   function move(a, goal, duration) {
     const start = current(a);
-    const length = Math.max(...goal.map((v,i) => Math.abs(v-start[i])));
-    a.motion = {start, elapsed:0, duration:duration ?? Math.max(130,Math.ceil(length*640))};
+    const length = Math.max(...a.joints.map((_,i) => Math.abs(goal[i]-start[i])));
+    a.motion = {start, elapsed:0, duration:Math.max(duration ?? 130,Math.ceil(length*640))};
     a.goal = goal;
   }
-  function joint(a,i,angle) {
+  function joint(a,i,angle,duration) {
     const goal=a.goal.slice(), [lo,hi]=a.limits[i];
-    goal[i]=Math.max(lo,Math.min(hi,angle)); move(a,goal);
+    goal[i]=Math.max(lo,Math.min(hi,angle));
+    if(goal[i]===a.goal[i])return false;
+    move(a,goal,duration);return true;
+  }
+  function setOpening(a,fraction) {
+    const fingers=a.closed.map((v,i)=>v+(a.opened[i]-v)*fraction);
+    move(a,a.goal.slice(0,a.joints.length).concat(fingers),300);
   }
   function grip(a, close) {
-    move(a, a.goal.slice(0,a.joints.length).concat(close ? a.closed : a.opened), 300);
+    setOpening(a,close ? 0 : 1);
+  }
+  function stopJog(a) {
+    // Cancel the unfinished arm increment without relaxing a held block.
+    const n=a.joints.length;
+    a.goal.splice(0,n,...current(a).slice(0,n));
+    if(a.motion)a.motion.start.splice(0,n,...a.goal.slice(0,n));
   }
   function hold() {
     sequence=[]; remaining=0;
@@ -132,6 +161,6 @@ window.createArmSimulation = function (mj, xml, config) {
     }
   }
   reset();
-  return {config, arms, position, rotation, body, tcp, values, success, reset, jog, joint, grip, hold, demo, advance,
+  return {config, arms, position, rotation, body, tcp, values, gap, success, reset, jog, joint, stopJog, grip, setOpening, hold, demo, advance,
     get playing(){return !!(remaining || sequence.length);}, get contacts(){return data.ncon;}};
 };

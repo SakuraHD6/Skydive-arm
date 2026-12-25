@@ -7,7 +7,7 @@
   <title>Skydive · 积木归位</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../studio.css?v=1842265d9a">
-  <link rel="stylesheet" href="arms.css?v=f222f2b3c1">
+  <link rel="stylesheet" href="arms.css?v=c6d1dc79eb">
 </head>
 <body>
   <select id="sceneSelect" aria-label="选择场景"><option value="block">积木归位</option></select>
@@ -23,6 +23,8 @@
         <canvas id="mainView" aria-label="拖动旋转，滚轮缩放，双击恢复视角"></canvas>
         <span class="badge" data-icon="move"><b>主视角</b></span>
         <div class="viewport-toolbar">
+          <button id="overhead">俯视</button>
+          <button id="sideView" hidden>侧视</button>
           <button id="wide" hidden>全景</button>
           <button id="head" hidden>头部视角</button>
           <button id="recenter" class="icon-btn" title="恢复视角" aria-label="恢复视角" data-icon="target"></button>
@@ -39,12 +41,12 @@
     </div>
     <section id="panels" aria-label="机械臂控制"></section>
   </main>
-  <script src="../studio.js?v=700193b45f"></script>
+  <script src="../studio.js?v=38558cd9e3"></script>
   <script src="../vendor/three.min.js"></script>
   <script src="../assets/wood.js"></script>
   <script src="../vendor/mujoco.js"></script>
-  <script src="simulation.js?v=db97f6896e"></script>
-  <script src="view.js?v=0f1738b40c"></script>
-  <script src="app.js?v=c77b134f8f"></script>
+  <script src="simulation.js?v=70ad018216"></script>
+  <script src="view.js?v=450601987e"></script>
+  <script src="app.js?v=4d52514044"></script>
 </body>
 </html>

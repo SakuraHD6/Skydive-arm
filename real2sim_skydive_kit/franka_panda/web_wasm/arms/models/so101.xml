@@ -45,12 +45,15 @@
       <geom type="box" size="0.019 0.019 0.019" mass=".032" name="cube" />
     </body>
   </worldbody>
+  <contact>
+    <pair geom1="pad0" geom2="pad1" solref=".004 1" />
+  </contact>
   <actuator>
     <position name="shoulder_pan" joint="shoulder_pan" kp="140" kv="3" ctrlrange="-1.919862177 1.919862177" />
     <position name="shoulder_lift" joint="shoulder_lift" kp="140" kv="3" ctrlrange="-1.745329252 1.745329252" />
     <position name="elbow_flex" joint="elbow_flex" kp="140" kv="3" ctrlrange="-1.69 1.69" />
     <position name="wrist_flex" joint="wrist_flex" kp="140" kv="3" ctrlrange="-1.658062849 1.658062729" />
     <position name="wrist_roll" joint="wrist_roll" kp="140" kv="3" ctrlrange="-2.743847297 2.841206309" />
-    <position name="gripper" joint="gripper" kp="6" kv="0.16" ctrlrange="-0.1745329776 1.7453292" />
+    <position name="gripper" joint="gripper" kp="1.2" kv="0.07" ctrlrange="-0.1745329776 1.7453292" forcerange="-.4 .4" />
   </actuator>
 </mujoco>

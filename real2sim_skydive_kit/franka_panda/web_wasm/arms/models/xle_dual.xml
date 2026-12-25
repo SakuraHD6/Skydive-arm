@@ -58,8 +58,8 @@
                 <joint name="Wrist_Roll_L" type="hinge" axis="0 -1 0" pos="0 0 0" range="-3.14159 3.14159" armature="0.012" />
                 <body name="Moving_Jaw" pos="-0.0202 -0.0244 0" quat="3.455180394e-07 -0.09406441074 0.9955661136 -3.656920417e-06" gravcomp="1">
                   <inertial pos="-0.00161745 -0.0303473 0.000449646" quat="0.6965615798 0.7167365676 -0.02398438553 -0.0227025863" mass="0.0202444" diaginertia="1.11265e-05 8.99651e-06 2.99548e-06" />
-                  <joint name="Jaw_L" type="hinge" axis="0 0 1" pos="0 0 0" range="-3.14159 3.14159" armature="0.001" />
-                  <geom name="Lpad1" type="box" size="0.004 0.008 0.007" pos="-0.009 -0.077 0" euler="0 0 0.26" priority="2" condim="6" friction="2.3 .035 .001" solref=".004 1" contype="2" conaffinity="1" />
+                  <joint name="Jaw_L" type="hinge" axis="0 0 1" pos="0 0 0" range="0 1.5" armature="0.001" />
+                  <geom name="Lpad1" type="box" size="0.004 0.008 0.007" pos="-0.009 -0.077 0" euler="0 0 -0.32" priority="2" condim="6" friction="2.3 .035 .001" solref=".004 1" contype="2" conaffinity="1" />
                 </body>
                 <geom name="Lpad0" type="box" size="0.004 0.008 0.007" pos="0.011 -0.1 0" euler="0 0 0" priority="2" condim="6" friction="2.3 .035 .001" solref=".004 1" contype="2" conaffinity="1" />
                 <site name="Ltcp" pos="-0.012 -0.1 0" size=".002" />
@@ -89,8 +89,8 @@
                 <joint name="Wrist_Roll_R" type="hinge" axis="0 -1 0" pos="0 0 0" range="-3.14159 3.14159" armature="0.012" />
                 <body name="Moving_Jaw_2" pos="-0.0202 -0.0244 0" quat="3.455180394e-07 -0.09406441074 0.9955661136 -3.656920417e-06" gravcomp="1">
                   <inertial pos="-0.00161745 -0.0303473 0.000449646" quat="0.6965615798 0.7167365676 -0.02398438553 -0.0227025863" mass="0.0202444" diaginertia="1.11265e-05 8.99651e-06 2.99548e-06" />
-                  <joint name="Jaw_R" type="hinge" axis="0 0 1" pos="0 0 0" range="-3.14159 3.14159" armature="0.001" />
-                  <geom name="Rpad1" type="box" size="0.004 0.008 0.007" pos="-0.009 -0.077 0" euler="0 0 0.26" priority="2" condim="6" friction="2.3 .035 .001" solref=".004 1" contype="2" conaffinity="1" />
+                  <joint name="Jaw_R" type="hinge" axis="0 0 1" pos="0 0 0" range="0 1.5" armature="0.001" />
+                  <geom name="Rpad1" type="box" size="0.004 0.008 0.007" pos="-0.009 -0.077 0" euler="0 0 -0.32" priority="2" condim="6" friction="2.3 .035 .001" solref=".004 1" contype="2" conaffinity="1" />
                 </body>
                 <geom name="Rpad0" type="box" size="0.004 0.008 0.007" pos="0.011 -0.1 0" euler="0 0 0" priority="2" condim="6" friction="2.3 .035 .001" solref=".004 1" contype="2" conaffinity="1" />
                 <site name="Rtcp" pos="-0.012 -0.1 0" size=".002" />
@@ -112,18 +112,22 @@
       <geom type="box" size="0.019 0.019 0.019" mass=".032" name="Rcube" />
     </body>
   </worldbody>
+  <contact>
+    <pair geom1="Lpad0" geom2="Lpad1" solref=".004 1" />
+    <pair geom1="Rpad0" geom2="Rpad1" solref=".004 1" />
+  </contact>
   <actuator>
     <position name="Rotation_L" joint="Rotation_L" kp="140" kv="3" ctrlrange="-2.1 2.1" />
     <position name="Pitch_L" joint="Pitch_L" kp="140" kv="3" ctrlrange="-0.1 3.45" />
     <position name="Elbow_L" joint="Elbow_L" kp="140" kv="3" ctrlrange="-0.2 3.14159" />
     <position name="Wrist_Pitch_L" joint="Wrist_Pitch_L" kp="140" kv="3" ctrlrange="-1.8 1.8" />
     <position name="Wrist_Roll_L" joint="Wrist_Roll_L" kp="140" kv="3" ctrlrange="-3.14159 3.14159" />
-    <position name="Jaw_L" joint="Jaw_L" kp="6" kv="0.16" ctrlrange="-3.14159 3.14159" />
+    <position name="Jaw_L" joint="Jaw_L" kp="1.2" kv="0.07" ctrlrange="0 1.5" forcerange="-.4 .4" />
     <position name="Rotation_R" joint="Rotation_R" kp="140" kv="3" ctrlrange="-2.1 2.1" />
     <position name="Pitch_R" joint="Pitch_R" kp="140" kv="3" ctrlrange="-0.1 3.45" />
     <position name="Elbow_R" joint="Elbow_R" kp="140" kv="3" ctrlrange="-0.2 3.14159" />
     <position name="Wrist_Pitch_R" joint="Wrist_Pitch_R" kp="140" kv="3" ctrlrange="-1.8 1.8" />
     <position name="Wrist_Roll_R" joint="Wrist_Roll_R" kp="140" kv="3" ctrlrange="-3.14159 3.14159" />
-    <position name="Jaw_R" joint="Jaw_R" kp="6" kv="0.16" ctrlrange="-3.14159 3.14159" />
+    <position name="Jaw_R" joint="Jaw_R" kp="1.2" kv="0.07" ctrlrange="0 1.5" forcerange="-.4 .4" />
   </actuator>
 </mujoco>
