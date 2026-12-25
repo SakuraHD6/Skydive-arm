@@ -1,7 +1,8 @@
 # Skydive Arms browser simulation
 
-This repository contains the Franka Panda and AgileX Piper native MuJoCo controllers and browser
-simulations of Panda, Piper, Sawyer, SO-101 and XLeRobot. It does not contain humanoid policy
+The main branch contains the Franka Panda and AgileX Piper native MuJoCo controllers and browser
+simulations of Panda, Piper, Sawyer, SO-101 and XLeRobot. The gh-pages branch contains the static
+browser distribution and its notices. The project does not contain humanoid policy
 weights, humanoid robot meshes, real-robot drivers or operator credentials.
 
 ## Software
@@ -34,7 +35,7 @@ Full license texts and upstream notices are kept next to the code that uses them
 | [XLeRobot](https://github.com/Vector-Wangel/XLeRobot/tree/7af6d56384391a04f5e9ec4978639eb59c0bf113/simulation/mujoco) | XLeRobot chassis and dual arm model | Apache-2.0 | `Apache-2.0.txt` |
 
 The Sawyer, SO-101 and XLeRobot MJCFs and meshes are adapted for simulation. See the
-[conversion notes](real2sim_skydive_kit/franka_panda/web_wasm/arms/README.md) for modifications.
+[conversion notes](https://github.com/SakuraHD6/Skydive-arm/blob/main/real2sim_skydive_kit/franka_panda/web_wasm/arms/README.md) for modifications.
 
 The browser uses the [AgileX V100 URDF and DAE files](https://github.com/agilexrobotics/piper_ros/tree/ac41fcbcdda598f01b51cf6175ed9a24d0dacadc/src/piper_description) for Piper. Skydive converts the meshes to indexed buffers, preserves the link frames and inertias, and adds contact proxies and simulation drives. The native Piper model remains separate.
 
