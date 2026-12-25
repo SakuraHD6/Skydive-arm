@@ -17,7 +17,7 @@ mountDualReference({
       getState: () => sim.getState(), setJoints: (q) => sim.setJoints(side, q),
       moveEE: (d, f) => sim.moveEE(side, d, f), moveTo: (p) => sim.moveTo(side, p),
       setGripper: (g) => sim.setGripper(side, g), reset: () => sim.reset(),
-      selectArm: (s) => { side = s; return sim.selectArm(s); }, physics: sim.physics, view: sim.view,
+      selectArm: (s) => { side = s; return sim.selectArm(s); }, captureDepth: sim.captureDepth, physics: sim.physics, view: sim.view,
     });
   },
   getState: (sim) => sim.getState(),
@@ -38,5 +38,4 @@ mountDualReference({
   resetView: (sim) => sim.view.resetView(),
   reset: (sim) => sim.reset(),
   randomize: (sim) => sim.reset(),
-  setDepth: (sim, side, enabled) => sim.view.setDepth(side, enabled),
 });

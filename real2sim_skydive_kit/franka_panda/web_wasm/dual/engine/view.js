@@ -284,14 +284,14 @@
       }
       dirty = shadows = true;
     }
-    const depthEnabled = { left: false, right: false };
-    const depthMaterial = new T.MeshDepthMaterial({ depthPacking: T.BasicDepthPacking, side: T.DoubleSide });
-    function setDepth(side, enabled) {
-      if (!Object.hasOwn(depthEnabled, side)) throw new RangeError('请选择 left 或 right 腕相机');
-      depthEnabled[side] = !!enabled; dirty = true;
+    for (const [side, feed] of Object.entries(cameras)) {
+      feed.sensor = window.createWristDepth(renderer, scene, feed.cam, side, feed.canvas, () => { dirty = true; });
+    }
+    function sensor(side) {
+      if (!Object.hasOwn(cameras, side)) throw new RangeError('请选择 left 或 right 腕相机');
+      return cameras[side].sensor;
     }
     function draw() {
-      scene.overrideMaterial = null;
       if (!dirty) return;
       const W = main.clientWidth,
         H = main.clientHeight;
@@ -325,10 +325,7 @@
         );
         cam.updateProjectionMatrix();
         renderer.setViewport(0, 0, sw, sh);
-        const useDepth = depthEnabled[side];
-        scene.overrideMaterial = useDepth ? depthMaterial : null;
-        renderer.render(scene, cam);
-        scene.overrideMaterial = null;
+        sensor(side).render();
         ctx.drawImage(main, 0, h - sh, sw, sh, 0, 0, sw, sh);
       }
       orbit.aspect = w / h;
@@ -396,7 +393,8 @@
       draw,
       home,
       capture,
-      setDepth,
+      setDepth(side, enabled) { sensor(side).setDepth(enabled); },
+      captureDepth(side) { draw(); return sensor(side).capture(); },
       invalidate() {
         dirty = shadows = true;
       },

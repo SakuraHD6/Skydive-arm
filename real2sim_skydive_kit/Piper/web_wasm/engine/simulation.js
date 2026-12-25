@@ -37,10 +37,17 @@ root.createPiperSimulation=function(mj,dual=false,onState=()=>{}){
    return { jointsDeg: s.joints.map(v=>v*180/Math.PI), jointLimitsDeg: K.limits.map(l=>l.map(v=>v*180/Math.PI)),
      tcp, gripperMm: s.width, sceneId: dual ? 'fruit_dual' : 'fruit', task: taskState(side) };
  }
- function refresh() {
+ function syncView() {
    view.update(Object.fromEntries(sides.map(s=>[s,physics.readArm(s).model])));
    physics.paint(view.props);
    view.draw();
+ }
+ function captureDepth(side=active) {
+   syncView();
+   return view.captureDepth(side);
+ }
+ function refresh() {
+   syncView();
    const snapshot = getState();
    const key = sides.map(side => {
      const arm = dual ? snapshot[side] : snapshot;
@@ -64,6 +71,6 @@ root.createPiperSimulation=function(mj,dual=false,onState=()=>{}){
  function objectPosition(id){return physics.objectPosition(id);}
  function loop(){physics.live(document.hidden?0:4);refresh();requestAnimationFrame(loop);}
  refresh();requestAnimationFrame(loop);
- return{getState,view,setJoints,moveEE,checkEE:(side,delta,frame)=>{planEE(side,delta,frame);},moveTo,setGripper,reset,hold,selectArm(side){if(!sides.includes(side))throw new Error('未知机械臂');active=side;return state(side);},listScenes(){return[{id:dual?'fruit_dual':'fruit',title:dual?'双臂水果入篮':'水果入篮'}];},objectPosition,physics,view};
+ return{getState,view,captureDepth,setJoints,moveEE,checkEE:(side,delta,frame)=>{planEE(side,delta,frame);},moveTo,setGripper,reset,hold,selectArm(side){if(!sides.includes(side))throw new Error('未知机械臂');active=side;return state(side);},listScenes(){return[{id:dual?'fruit_dual':'fruit',title:dual?'双臂水果入篮':'水果入篮'}];},objectPosition,physics,view};
 };
 })(typeof window==='undefined'?globalThis:window);

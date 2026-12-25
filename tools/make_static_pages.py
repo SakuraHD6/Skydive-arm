@@ -18,7 +18,7 @@ PANDA = KIT / 'franka_panda' / 'web_wasm'
 PIPER = KIT / 'Piper' / 'web_wasm'
 PAGES = (PANDA / 'index.html', PANDA / 'dual/index.html',
          PIPER / 'index.html', PIPER / 'dual.html', PANDA / 'arms/index.html')
-SHARED = ('studio.css', 'studio.js', 'dual-reference.js', 'locale.js', 'locale.css')
+SHARED = ('studio.css', 'studio.js', 'wrist-depth.js', 'dual-reference.js', 'locale.js', 'locale.css')
 SERVER_ROUTES = "{ panda: '/', panda_dual: '/panda-dual/', piper: '/piper-wasm/single/', piper_dual: '/piper-wasm/dual/?dual=1' }"
 
 

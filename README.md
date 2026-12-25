@@ -14,6 +14,14 @@
 | Franka Panda | 单臂、双臂 | 80 mm 平行夹爪，单臂五项任务，双臂抬锅或堆叠积木 |
 | AgileX Piper | 单臂、双臂 | V100 模型，100 mm 平行夹爪，水果入篮 |
 
+## 腕部深度相机
+
+Piper 与 Panda 单臂、双臂都可以在腕部画面右上角切换 **彩色 / 深度**。双臂的两个视角独立切换。单臂交换画面后，测距功能跟随腕部相机。
+
+点按深度图可移动测量点。读数是可见表面沿相机光轴的深度，单位为毫米。色标从 50 mm（红）到 600 mm（蓝），范围外仍保留实际读数。未命中物体时显示 `— mm`。深度来自仿真可见网格，未加入实机的噪声、失真或材质相关的测量误差。
+
+在浏览器控制台可直接读取深度帧，无需先切换显示模式。Piper 使用 `piper.captureDepth()`，双臂可传入 `'left'` 或 `'right'`。Panda 使用 `panda.captureDepth()` 或双臂的 `skydive.captureDepth('left')`、`skydive.captureDepth('right')`。每次返回与当前腕部画面同尺寸的 `{width, height, unit, data}`。以左上角为原点，`data[y * width + x]` 是 `Uint16Array` 中的毫米值，0 表示无效。仅在显式调用时回读整帧。
+
 ## 本地运行
 
 在仓库根目录启动服务，然后进入 [仿真首页](http://127.0.0.1:8770/gallery/)。服务默认只监听本机地址。
@@ -44,6 +52,7 @@ python tools/make_static_pages.py
 
 ~~~bash
 node real2sim_skydive_kit/franka_panda/web_wasm/tests/check_locale.cjs http://127.0.0.1:8770/gallery/
+node real2sim_skydive_kit/franka_panda/web_wasm/tests/check_depth.cjs http://127.0.0.1:8770/gallery/
 ~~~
 
 - [Sawyer、SO-101 和 XLeRobot 的模型转换与抓取测试](real2sim_skydive_kit/franka_panda/web_wasm/arms/README.md)

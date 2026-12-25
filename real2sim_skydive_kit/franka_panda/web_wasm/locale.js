@@ -74,6 +74,7 @@
     '全屏查看': 'Full screen', '切换全屏': 'Toggle full screen', '交换视角': 'Swap views',
     '交换主视角与腕部相机': 'Swap main and wrist views', '与主画面交换': 'Swap with main view',
     '双臂相机': 'Dual-arm cameras', '腕部相机': 'Wrist camera', '左腕相机': 'Left wrist', '右腕相机': 'Right wrist',
+    '腕部图像类型': 'Wrist camera mode', '切换深度后，点按画面测量光轴方向的距离': 'In depth mode, tap the image to measure depth along the optical axis',
     '左腕图像类型': 'Left wrist camera mode', '右腕图像类型': 'Right wrist camera mode', '彩色': 'Color', '深度': 'Depth',
     '俯视': 'Top', '侧视': 'Side', '全景': 'Wide', '头部视角': 'Head', '末端位姿': 'Tool pose',
     '工作台坐标': 'Table coordinates', '位置': 'Position', '夹爪': 'Gripper', '积木': 'Block', '目标': 'Target',

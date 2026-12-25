@@ -258,7 +258,7 @@
     window.panda = Object.freeze({
       getState: () => api.getState(), listScenes: api.listScenes, selectScene: api.selectScene,
       moveEE: api.moveEE, setGripper: api.setGripper, reset: api.reset,
-      capture: api.capture, observe: api.observe, projectTCP: () => view.projectTCP(),
+      captureDepth: view.captureDepth, capture: api.capture, observe: api.observe, projectTCP: () => view.projectTCP(),
     });
     render(api.getState());
     $('renderStatus').hidden = true;

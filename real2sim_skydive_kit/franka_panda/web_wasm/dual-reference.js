@@ -72,17 +72,6 @@
       });
       $('jointPanels').append(panel);
     }
-    for (const side of sides) {
-      document.querySelector('.feed.' + side).insertAdjacentHTML('beforeend',
-        `<div class="camera-mode" role="group" aria-label="${side === 'left' ? '左' : '右'}腕图像类型">` +
-        `<button type="button" data-camera-side="${side}" data-camera-mode="rgb" aria-pressed="true">彩色</button>` +
-        `<button type="button" data-camera-side="${side}" data-camera-mode="depth" aria-pressed="false">深度</button></div>`);
-    }
-    document.querySelectorAll('[data-camera-mode]').forEach((b) => b.onclick = () => {
-      const side = b.dataset.cameraSide, depth = b.dataset.cameraMode === 'depth';
-      adapter.setDepth(api, side, depth);
-      document.querySelectorAll(`[data-camera-side="${side}"]`).forEach((x) => pressed(x, x === b));
-    });
     $('task').innerHTML = scenes.map((s) => `<option value="${s.id}">${s.title}</option>`).join('');
     if (adapter.hideShuffle) $('shuffleTask').hidden = true;
     function warn(error) {

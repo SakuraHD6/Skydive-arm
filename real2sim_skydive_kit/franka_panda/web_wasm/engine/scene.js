@@ -395,6 +395,7 @@
     const arm = robot(scene);
     const orbit = new T.PerspectiveCamera(33, 1, 0.015, 18);
     const wrist = new T.PerspectiveCamera(84, 1, 0.004, 10);
+    const sensor = window.createWristDepth(renderer, scene, wrist, 'single', secondary, () => { dirty = true; });
     let yaw, elevation, distance, center;
     function resetView() {
       yaw = -1.018;
@@ -469,10 +470,12 @@
       major.updateProjectionMatrix();
       orientMain();
       renderer.setViewport(0, 0, sw, sh);
-      renderer.render(scene, minor);
+      if (swapped) renderer.render(scene, orbit);
+      else sensor.render();
       secondary.getContext('2d').drawImage(canvas, 0, h - sh, sw, sh, 0, 0, sw, sh);
       renderer.setViewport(0, 0, w, h);
-      renderer.render(scene, major);
+      if (swapped) sensor.render();
+      else renderer.render(scene, orbit);
     }
     const ro = new ResizeObserver(() => {
       dirty = true;
@@ -568,7 +571,7 @@
         return ray;
       };
       const down = (event) => {
-        if (event.button !== 0 || active || isBusy()) return;
+        if (canvas.classList.contains('measuring') || event.button !== 0 || active || isBusy()) return;
         draw(true);
         if (!point(event).intersectObjects(targets, true).length) return;
         event.stopImmediatePropagation(); event.preventDefault();
@@ -613,6 +616,7 @@
       objects: () => objects,
       setCameras(swap, interactive) {
         drag = null;
+        if (swapped !== swap) sensor.attach(swap ? canvas : secondary);
         swapped = swap;
         orbitSurface = interactive ? (swapped ? secondary : canvas) : null;
         for (const surface of [canvas, secondary]) {
@@ -630,6 +634,7 @@
         table.grid.visible = on;
         dirty = true;
       },
+      captureDepth() { draw(); return sensor.capture(); },
       capture(which = 'main') {
         if (!['main', 'wrist'].includes(which)) throw new RangeError('相机应为 main 或 wrist');
         draw(true);

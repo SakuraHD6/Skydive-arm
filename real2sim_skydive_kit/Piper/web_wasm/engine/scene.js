@@ -59,7 +59,6 @@ root.PiperViewport=function(dual){
    scene.add(mesh);
    props[fruit.id]=mesh;
  }
-  const depthMaterial=new T.MeshDepthMaterial({depthPacking:T.BasicDepthPacking,side:T.DoubleSide});let depthEnabled={left:false,right:false};
  // Keep the elbows in frame on wide screens. The offset rear view leaves
  // the left arm on the left and clears the two rows of fruit at rest.
  const VIEW = {
@@ -68,6 +67,13 @@ root.PiperViewport=function(dual){
  };
  const currentView=()=>VIEW[dual?'dual':'single'];
  const orbit=new T.PerspectiveCamera(33,1,.015,20),wrist=new T.PerspectiveCamera(84,1,.004,8),rightWrist=new T.PerspectiveCamera(84,1,.004,8);let focused=dual?'left':'single';let yaw=currentView().yaw,elev=currentView().elev,distance=1,center=v(currentView().center),swapped=false,dirty=true; function pose(node,state){node.position.fromArray(state.p);node.quaternion.copy(q(state.q));}
+ const cameras=dual?[[wrist,'left',secondary],[rightWrist,'right',rightSecondary]]:[[wrist,'single',secondary]];
+ const sensors = new Map(cameras.map(([cam,side,canvas]) =>
+   [side, root.createWristDepth(renderer, scene, cam, side, canvas, () => { dirty = true; })]));
+ function sensor(side) {
+   if (!sensors.has(side)) throw new RangeError('Unknown Piper wrist: ' + side);
+   return sensors.get(side);
+ }
  let wristModels={};
  function update(models){wristModels=models;for(const side of armSides){const model=models[side],groups=arms[side],base=side==='left'?[0,.45,0]:side==='right'?[0,-.45,0]:[0,0,0];K.names.forEach((name,i)=>{const state=model.links[i];pose(groups[name],state);});}dirty=true;renderer.shadowMap.needsUpdate=true;}
  // Reference wrist mount (skydive-in-robotics dual/view.js) adapted to Piper. Panda's hand X points away from
@@ -97,28 +103,64 @@ root.PiperViewport=function(dual){
    camera.updateProjectionMatrix();
  }
  function draw(force=false){
-  scene.overrideMaterial=null;
   if(!dirty&&!force)return;dirty=false;const W=main.clientWidth,H=main.clientHeight;if(!W||!H)return;
   const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(pixelBudget/(W*H))),w=Math.round(W*ratio),h=Math.round(H*ratio);renderer.setSize(w,h,false);
   const wristMain = swapped && !dual;
   if (wristMain) frameWrist(wrist, focused, w/h);
   else frameOrbit(w/h);
-  const cameras=dual?[[wrist,'left',secondary],[rightWrist,'right',rightSecondary]]:[[wrist,focused,secondary]];
   for(const[cam,arm,canvas]of cameras){
    const cw=canvas.clientWidth,ch=canvas.clientHeight;if(!cw||!ch)continue;const aspect=cw/ch,sw=Math.min(w,Math.floor(h*aspect),Math.max(520,Math.round(cw*ratio))),sh=Math.max(1,Math.round(sw/aspect));
    if(canvas.width!==sw||canvas.height!==sh){canvas.width=sw;canvas.height=sh;}
    if (wristMain) frameOrbit(sw/sh);
    else frameWrist(cam, arm, sw/sh);
-   renderer.setViewport(0,0,sw,sh);const useDepth=dual&&depthEnabled[arm]===true;scene.overrideMaterial=useDepth?depthMaterial:null;
-   renderer.render(scene,wristMain ? orbit : cam);scene.overrideMaterial=null;canvas.getContext('2d').drawImage(main,0,h-sh,sw,sh,0,0,sw,sh);
+   renderer.setViewport(0,0,sw,sh);
+   if (wristMain) renderer.render(scene, orbit);
+   else sensor(arm).render();
+   canvas.getContext('2d').drawImage(main,0,h-sh,sw,sh,0,0,sw,sh);
   }
   renderer.setViewport(0,0,w,h);
-  renderer.render(scene, wristMain ? wrist : orbit);
+  if (wristMain) sensor('single').render();
+  else renderer.render(scene, orbit);
  }
  const resize=new ResizeObserver(()=>{dirty=true;});resize.observe(main.parentNode);resize.observe(secondary);if(dual&&rightSecondary)resize.observe(rightSecondary);
  const home=()=>{const V=currentView();yaw=V.yaw;elev=V.elev;distance=1;center=v(V.center);dirty=true;};
- let drag=null;for(const canvas of dual?[main]:[main,secondary]){canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag.x)*.006;elev=Math.max(.03,Math.min(1.5,elev+(e.clientY-drag.y)*.006));drag={x:e.clientX,y:e.clientY};dirty=true;});canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(.4,Math.min(4,distance*Math.exp(e.deltaY*.001)));dirty=true;},{passive:false});canvas.addEventListener('dblclick',home);}
+ let drag = null;
+ for (const canvas of dual ? [main] : [main, secondary]) {
+   const orbital = () => canvas === (swapped ? secondary : main);
+   canvas.addEventListener('pointerdown', e => {
+     if (!orbital()) return;
+     drag = { x:e.clientX, y:e.clientY };
+     canvas.setPointerCapture(e.pointerId);
+   });
+   canvas.addEventListener('pointermove', e => {
+     if (!drag || !orbital()) return;
+     yaw -= (e.clientX-drag.x)*.006;
+     elev = Math.max(.03,Math.min(1.5,elev+(e.clientY-drag.y)*.006));
+     drag = { x:e.clientX, y:e.clientY };
+     dirty = true;
+   });
+   canvas.addEventListener('lostpointercapture', () => { drag = null; });
+   canvas.addEventListener('wheel', e => {
+     if (!orbital()) return;
+     e.preventDefault();
+     distance = Math.max(.4, Math.min(4, distance*Math.exp(e.deltaY*.001)));
+     dirty = true;
+   }, {passive:false});
+   canvas.addEventListener('dblclick', () => { if (orbital()) home(); });
+ }
  // `orbit` (the main-view camera) is exposed read-only so tests can verify the picture is not stretched.
- return{update,draw,props,arms,scene,orbit,setArm(side){focused=side;dirty=true;},resetView:home,setDepth(side,enabled){if(side in depthEnabled)depthEnabled[side]=!!enabled;dirty=true;},setCameras(s){swapped=s;dirty=true;},grid(enabled){}};
+ return {
+   update, draw, props, arms, scene, orbit, resetView:home,
+   setArm(side) { focused=side; dirty=true; },
+   setDepth(side,enabled) { sensor(side).setDepth(enabled); },
+   captureDepth(side='single') { draw(); return sensor(side).capture(); },
+   setCameras(s) {
+     if (dual) return;
+     swapped=s;
+     sensor('single').attach(swapped ? main : secondary);
+     dirty=true;
+   },
+   grid(enabled) {},
+ };
 };
 })(typeof window==='undefined'?globalThis:window);

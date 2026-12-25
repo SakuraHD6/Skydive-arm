@@ -15,11 +15,11 @@ license = ref[ref.index("<!--"):ref.index("-->") + 3]
 
 pages = {
     "panda": ("Skydive · Panda 双臂仿真", ["/studio.css"], [
-        "vendor/three.min.js", "assets/wood.js", "assets/panda-assets.js", "engine/kinematics.js",
+        "vendor/three.min.js", "/wrist-depth.js", "assets/wood.js", "assets/panda-assets.js", "engine/kinematics.js",
         "vendor/mujoco.js", "engine/robot-shapes.js", "engine/physics.js", "engine/tasks.js",
         "engine/view.js", "engine/simulation.js", "/studio.js", "/dual-reference.js", "shell.js"]),
     "piper": ("Skydive · Piper 双臂仿真", ["/studio.css"], [
-        "vendor/three.min.js", "assets/wood.js", "engine/tasks.js", "assets/piper-model.js", "engine/kinematics.js",
+        "vendor/three.min.js", "/wrist-depth.js", "assets/wood.js", "engine/tasks.js", "assets/piper-model.js", "engine/kinematics.js",
         "vendor/mujoco.js", "engine/physics.js", "engine/scene.js", "engine/simulation.js",
         "/studio.js", "/dual-reference.js", "dual.js"]),
 }

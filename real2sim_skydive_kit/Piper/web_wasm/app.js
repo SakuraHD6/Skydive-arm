@@ -99,7 +99,7 @@
     ui.refresh(document.querySelector('main'));
     await PiperGeometryReady;
     sim = createPiperSimulation(await loadPhysicsEngine(), false, render);
-    window.piper = Object.freeze({ getState: () => sim.getState(), setJoints: q => sim.setJoints(side, q), moveEE: (d, f) => sim.moveEE(side, d, f), moveTo: p => sim.moveTo(side, p), setGripper: g => sim.setGripper(side, g), reset: () => sim.reset(), selectArm: s => { side = s; return sim.selectArm(s); }, physics: sim.physics, view: sim.view });
+    window.piper = Object.freeze({ getState: () => sim.getState(), setJoints: q => sim.setJoints(side, q), moveEE: (d, f) => sim.moveEE(side, d, f), moveTo: p => sim.moveTo(side, p), setGripper: g => sim.setGripper(side, g), reset: () => sim.reset(), selectArm: s => { side = s; return sim.selectArm(s); }, captureDepth: sim.captureDepth, physics: sim.physics, view: sim.view });
     render(); $('renderStatus').hidden = true; ui.text($('lastAction'), '仿真已就绪'); busySet(false);
     document.body.classList.add('ready');
   } catch (e) { console.error(e); ui.text($('renderStatus'), '加载失败：' + e.message); $('busyToast').classList.remove('show'); }

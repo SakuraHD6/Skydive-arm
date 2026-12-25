@@ -101,6 +101,22 @@ button.scene-choice:hover { color: var(--accent); }
 .camera-mode button { height:25px; border-radius:6px; padding:0 11px; font-size:12px; }
 .icon-btn:hover, .camera-mode button:hover { background:#ffffff30; }
 .swap-btn:hover { background:var(--deep); }
+.wrist .camera-mode { right:57px; }
+.feed canvas.measuring { cursor:crosshair; }
+.depth-overlay { position:absolute; inset:0; pointer-events:none; container-type:inline-size; }
+.depth-marker { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:11px; height:11px; border:2px solid #fff; box-shadow:0 0 0 1px #102835aa, inset 0 0 0 1px #102835aa; border-radius:50%; }
+.depth-scale { position:absolute; bottom:12px; left:12px; background:#102531e8; color:#f2f9fa; border:1px solid #ffffff24; border-radius:8px; padding:6px 9px; display:flex; align-items:center; gap:6px; font:11px/1.1 var(--mono); }
+.depth-scale i { width:clamp(44px,18cqw,110px); height:6px; border-radius:4px; box-shadow:0 0 0 1px #ffffff24; }
+.depth-scale b { border-left:1px solid #ffffff40; min-width:7ch; text-align:right; padding-left:8px; font-size:12px; white-space:nowrap; }
+@container (max-width:320px) {
+  .depth-scale { bottom:6px; left:6px; gap:4px; padding:4px 6px; font-size:10px; }
+  .depth-scale b { font-size:11px; padding-left:5px; }
+}
+@container (max-width:210px) {
+  .depth-scale { right:6px; justify-content:space-between; gap:3px; padding:4px; }
+  .depth-scale i { width:auto; flex:1; }
+  .depth-scale b { font-size:10px; }
+}
 .camera-mode [aria-pressed=true], .camera-mode [aria-pressed=true]:hover, .icon-btn[aria-pressed=true] { background:#fff; color:#183742; }
 .render-status, #busy { display:grid; place-items:center; background:#e8eff2; z-index:5; }
 .render-status { position:absolute; inset:0; }
@@ -257,6 +273,7 @@ kbd { background:#ffffff20; padding:2px 5px; border-radius:4px; }
   .topbar .brand { gap:6px; }
   .badge { left:9px; top:9px; padding:0 8px; height:30px; font-size:12px; }
   .camera-mode,.swap-btn { top:9px; right:9px; }
+  .wrist .camera-mode { right:51px; }
   .camera-mode button { height:23px; padding-inline:7px; }
   .single .feeds { grid-template-columns:1fr 1fr; grid-template-rows:minmax(330px,1fr) 224px; flex-basis:570px; }
   .single .primary { grid-row:auto; grid-column:1 / -1; }

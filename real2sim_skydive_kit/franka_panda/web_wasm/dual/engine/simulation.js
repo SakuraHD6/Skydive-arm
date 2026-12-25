@@ -223,6 +223,7 @@
       randomize: () => selectScene(task, crypto.getRandomValues(new Uint32Array(1))[0] || 1),
       listScenes: () => Object.entries(tasks).map(([id, instruction]) => ({ id, instruction })),
       setDepth: view.setDepth,
+      captureDepth: view.captureDepth,
       resetView: view.home,
     });
   };

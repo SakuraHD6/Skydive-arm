@@ -22,5 +22,4 @@ mountDualReference({
   resetView: (api) => api.resetView(),
   reset: (api) => api.reset(),
   randomize: (api) => api.randomize(),
-  setDepth: (api, side, enabled) => api.setDepth(side, enabled),
 });
