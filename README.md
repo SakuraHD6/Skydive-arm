@@ -4,6 +4,8 @@
 
 所有场景在浏览器内使用 MuJoCo WebAssembly 计算运动和接触，使用 three.js 渲染。无需连接机械臂。
 
+**开发和 Jetson 部署使用 `main`**。它包含原生 MuJoCo 控制器、模型源文件、网页、服务端和测试。`gh-pages` 由 `main` 生成，只发布浏览器所需文件和许可声明。详见[部署与分支维护](docs/deployment.md)。
+
 首页和所有仿真场景右上角均可切换 **中文 / EN**。切换时保留当前任务、姿态和相机视角。浏览器默认显示中文，允许本地存储时会在同一站点记住选择。
 
 | 机型 | 场景 | 夹爪和任务 |
@@ -30,7 +32,7 @@ Piper 与 Panda 单臂、双臂都可以在腕部画面右上角切换 **彩色 
 python real2sim_skydive_kit/franka_panda/server_wasm.py
 ~~~
 
-也可通过静态 HTTP 服务发布仓库根目录。请保留两个机型目录的相对位置。浏览器需要支持 WebGL 2、WebAssembly 和 `DecompressionStream('gzip')`。
+需要独立静态站点时，运行 `python tools/build_pages.py`，然后用 `python -m http.server 8771 --bind 127.0.0.1 --directory build/pages` [预览发布目录](http://127.0.0.1:8771/)。浏览器需要支持 WebGL 2、WebAssembly 和 `DecompressionStream('gzip')`。
 
 ## 网页资源
 

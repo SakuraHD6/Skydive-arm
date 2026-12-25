@@ -1,4 +1,4 @@
-"""Serve robot selection and the existing native Piper simulation consoles.
+"""Serve the eight browser simulations and the optional native Piper consoles.
 
 Only loopback native backends are used. Panda's self-contained Wasm files remain unchanged.
 This is a local-network simulation entry point, not an internet-facing proxy.
@@ -55,6 +55,17 @@ def clear_cache() -> None:
     STATIC_CACHE.clear()
 
 
+def gallery_html(page: str) -> str:
+    """Map the static site's links and shared assets to the Jetson routes."""
+    kit = 'real2sim_skydive_kit/'
+    # Match the more specific routes before their parent directories.
+    for source, route in (("franka_panda/web_wasm/dual/", "/panda-dual/"),
+                          ("franka_panda/web_wasm/", "/"),
+                          ("Piper/web_wasm/dual.html", "/piper-wasm/dual/?dual=1"),
+                          ("Piper/web_wasm/", "/piper-wasm/single/")):
+        page = page.replace('"' + kit + source, '"' + route)
+    return page
+
 
 class Handler(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".wasm": "application/wasm"}
@@ -82,7 +93,11 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = self.path.split("?", 1)[0]
-        if path.startswith("/gallery/") and (SITE / "index.html").is_file():
+        if path == "/gallery":
+            self.send_response(301)
+            self.send_header("Location", "/gallery/")
+            self.end_headers()
+        elif path.startswith("/gallery/"):
             self.serve_gallery(path)
         elif path == "/robots.js" or path.endswith("/robots.js"):
             self.send_static(WEB / "robots.js")
@@ -113,19 +128,17 @@ class Handler(SimpleHTTPRequestHandler):
         return None
 
     def serve_gallery(self, path: str) -> None:
-        # Use the same eight scene cards and covers as the static site.
+        # Older Jetson installations keep the gallery under web_wasm.
+        site = SITE if (SITE / "index.html").is_file() else WEB / "gallery"
         if path in ("/gallery/", "/gallery/index.html"):
-            page = (SITE / "index.html").read_text(encoding="utf-8")
-            page = page.replace('src="real2sim_skydive_kit/franka_panda/web_wasm/locale.js', 'src="/locale.js')
-            for source, route in (("franka_panda/web_wasm/dual/", "/panda-dual/"),
-                                  ("franka_panda/web_wasm/", "/"),
-                                  ("Piper/web_wasm/dual.html", "/piper-wasm/dual/?dual=1"),
-                                  ("Piper/web_wasm/", "/piper-wasm/single/")):
-                page = page.replace('href="real2sim_skydive_kit/' + source, 'href="' + route)
+            if not (site / "index.html").is_file():
+                self.send_error(404)
+                return
+            page = gallery_html((site / "index.html").read_text(encoding="utf-8"))
             self.send_bytes(page.encode(), "text/html; charset=utf-8")
             return
-        docs = (SITE / "docs").resolve()
-        file = (SITE / path.removeprefix("/gallery/")).resolve()
+        docs = (site / "docs").resolve()
+        file = (site / path[len("/gallery/"):]).resolve()
         if file.parent == docs and file.suffix in {".png", ".webp"} and file.is_file():
             self.send_static(file)
         else:
@@ -272,7 +285,7 @@ def main() -> None:
     handler = partial(Handler, directory=str(WEB))
     with Server((args.host, args.port), handler) as server:
         host = "127.0.0.1" if args.host in ("0.0.0.0", "::") else server.server_address[0]
-        url = f"http://{host}:{server.server_address[1]}/"
+        url = f"http://{host}:{server.server_address[1]}/gallery/"
         print(f"Robot simulation console: {url}", flush=True)
         if args.open_browser:
             webbrowser.open(url)

@@ -16,3 +16,4 @@ recordings/
 *.part.mp4
 *.zip
 .operator_token
+/build/
