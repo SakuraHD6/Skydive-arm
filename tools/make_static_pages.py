@@ -7,6 +7,7 @@ HTML. Re-running it on the published tree is safe. No model files are rewritten.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 from pathlib import Path
@@ -38,6 +39,40 @@ def rewrite_js(path: Path, edits: list[tuple[str, str]]) -> None:
     save(path, text)
 
 
+def version(file: Path) -> str:
+    return hashlib.sha256(file.read_bytes()).hexdigest()[:12]
+
+
+def startup(path: Path) -> str:
+    # All first-party pages resolve the same immutable asset URLs, including
+    # the Jetson aliases. Start only the selected model during HTML parsing.
+    base = Path(os.path.relpath(PANDA, path.parent)).as_posix() + '/'
+    names = ['piper'] if path.parent == PIPER else (['sawyer','so101','xle'] if path.parent.name == 'arms' else ['panda'])
+    def asset(file):
+        return base + file + '?v=' + version(PANDA / file)
+    models = {key: asset('assets/'+key+'-pack.bin') for key in names}
+    light = ", light: get(" + json.dumps(asset('assets/panda-light.bin')) + ")" if names == ['panda'] else ''
+    return f"""<!-- downloads -->
+<script>
+  (() => {{
+    const models = {json.dumps(models)};
+    const requested = new URLSearchParams(location.search).get('robot');
+    const robot = requested === 'xle_dual' ? 'xle' :
+      (requested === 'so101' || requested === 'so101_dual' ? 'so101' : 'sawyer');
+    const name = Object.hasOwn(models,robot) ? robot : Object.keys(models)[0];
+    const get = url => {{
+      const request = fetch(url, {{cache:'force-cache'}});
+      request.catch(() => {{}}); // The console handles rejections after parsing.
+      return request;
+    }};
+    window.armDownloads = {{name, wasm: get('{asset('vendor/mujoco-wasm.bin')}'), model: get(models[name]){light}}};
+    window.WOOD = '{asset('assets/plywood.webp')}';
+  }})();
+</script>
+<link rel="preload" as="image" crossorigin="anonymous" href="{asset('assets/plywood.webp')}">
+<!-- /downloads -->"""
+
+
 def prepare_page(path: Path) -> None:
     def resource(match: re.Match) -> str:
         attr, url = match.groups()
@@ -48,13 +83,12 @@ def prepare_page(path: Path) -> None:
         target = (path.parent / url).resolve()
         if KIT not in target.parents or not target.is_file():
             raise FileNotFoundError(target)
-        # Revalidate UI and task changes without invalidating the large vendor bundles.
-        if url == 'assets/piper-model.js' or not url.startswith(('vendor/', 'assets/', '../vendor/', '../assets/')):
-            version = hashlib.sha256(target.read_bytes()).hexdigest()[:10]
-            url += '?v=' + version
+        url += '?v=' + version(target)
         return f'{attr}="{url}"'
 
     text = path.read_text(encoding='utf-8')
+    text = re.sub(r'<!-- downloads -->.*?<!-- /downloads -->\n', '', text, flags=re.S)
+    text = text.replace('</title>', '</title>\n' + startup(path))
     save(path, re.sub(r'(src|href)="([^"?]+\.(?:js|css))(?:\?v=[0-9a-f]+)?"', resource, text))
 
 
@@ -80,6 +114,11 @@ def main() -> None:
     text = css.read_text(encoding='utf-8')
     if rule not in text:
         save(css, text.rstrip() + '\n' + rule + '\n')
+    gallery = ROOT / 'index.html'
+    def cover(match):
+        name = match.group(1)
+        return f'src="{name}?v={version(ROOT / name)}"'
+    save(gallery, re.sub(r'src="(docs/[^"?]+[.]webp)(?:[?]v=[a-z0-9]+)?"', cover, gallery.read_text(encoding='utf-8')))
     for page in PAGES:
         prepare_page(page)
 

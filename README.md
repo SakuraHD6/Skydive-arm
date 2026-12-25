@@ -20,7 +20,21 @@
 python real2sim_skydive_kit/franka_panda/server_wasm.py
 ~~~
 
-也可通过静态 HTTP 服务发布仓库根目录。修改脚本、样式或模型后运行 `python tools/make_static_pages.py` 更新页面资源版本。
+也可通过静态 HTTP 服务发布仓库根目录。请保留两个机型目录的相对位置。浏览器需要支持 WebGL 2、WebAssembly 和 `DecompressionStream('gzip')`。
+
+## 网页资源
+
+页面并行下载 MuJoCo 和所选机型的网格，同机型的单双臂共用模型包。脚本、样式、贴图和压缩包使用内容哈希作为版本号，浏览器可以跨场景复用缓存。模型包与引擎的 `.bin` 文件本身已压缩，静态服务应原样返回文件，避免额外标记 `Content-Encoding: gzip`。
+
+仓库已包含发布文件。修改脚本或样式后运行 `python tools/make_static_pages.py`。修改模型、场景或引擎后，在仓库根目录依次运行以下命令，需安装 NumPy 和 Node.js 20 或更高版本。
+
+~~~bash
+python tools/build_web_assets.py
+node real2sim_skydive_kit/franka_panda/web_wasm/tests/check_assets.cjs
+python tools/make_static_pages.py
+~~~
+
+网格压缩可逆。测试会对照原始浏览器资源检查模型、场景 XML、任务配置和 MuJoCo 二进制。更新封面 PNG 或木纹后用 `node tools/build_images.cjs` 生成 WebP，需要 sharp。修改 Panda 固定照明时同步修改 `tools/bake_panda.cjs` 中的灯光参数，再用 Playwright 和 Chrome 运行 `node tools/bake_panda.cjs` 预计算环境贴图。更换贴图后也要运行 `python tools/make_static_pages.py`。
 
 ## 模型与验证
 

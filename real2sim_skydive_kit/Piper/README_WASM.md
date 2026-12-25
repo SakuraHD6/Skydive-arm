@@ -57,7 +57,7 @@ node real2sim_skydive_kit/Piper/web_wasm/tests/check_piper.cjs
 ## Jetson Orin 优化
 
 - `tools/build_piper.py` 生成网格、描述和模型脚本。模型与几何使用独立的内容版本号，避免浏览器混用两个版本的资源。
-- 统一 8770 静态服务按文件修改时间缓存内容，支持 ETag/304 与 gzip。MuJoCo JS 实测压缩后 2,729,372 bytes，HTML 和 API 不缓存。
+- 单双臂并行加载共享的 MuJoCo 引擎和 `piper-pack.bin`。模型包保留原有浮点顶点、法线与索引。两页共用相同的缓存地址，发布时需同时提供 `franka_panda/web_wasm/` 中的引擎、脚本、木纹与模型包。
 - ARM 浏览器（或 `?quality=orin`）使用 1.35 MP 像素预算、1024 阴影图与低功耗 WebGL；工作站保留原高清路径。后台标签页不推进 Piper 物理。
 - 部署优化资源时应分别解压至 `Piper/` 和 `franka_panda/`，不要让相对路径的 `web_wasm/` 在另一个机械臂目录重复展开。
 
@@ -67,5 +67,6 @@ node real2sim_skydive_kit/Piper/web_wasm/tests/check_piper.cjs
 
 ```bash
 python tools/build_piper.py path/to/sources
+python tools/build_web_assets.py
 python tools/make_static_pages.py
 ```

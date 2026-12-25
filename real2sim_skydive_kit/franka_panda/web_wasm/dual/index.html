@@ -29,7 +29,26 @@ Third-party notices are in ../licenses/.
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Skydive · Panda 双臂仿真</title>
-<link rel="stylesheet" href="../studio.css?v=1842265d9a" />
+<!-- downloads -->
+<script>
+  (() => {
+    const models = {"panda": "../assets/panda-pack.bin?v=7201cd336e18"};
+    const requested = new URLSearchParams(location.search).get('robot');
+    const robot = requested === 'xle_dual' ? 'xle' :
+      (requested === 'so101' || requested === 'so101_dual' ? 'so101' : 'sawyer');
+    const name = Object.hasOwn(models,robot) ? robot : Object.keys(models)[0];
+    const get = url => {
+      const request = fetch(url, {cache:'force-cache'});
+      request.catch(() => {}); // The console handles rejections after parsing.
+      return request;
+    };
+    window.armDownloads = {name, wasm: get('../vendor/mujoco-wasm.bin?v=0a30c4a9407b'), model: get(models[name]), light: get("../assets/panda-light.bin?v=14bdeda560d5")};
+    window.WOOD = '../assets/plywood.webp?v=283e42880c5c';
+  })();
+</script>
+<link rel="preload" as="image" crossorigin="anonymous" href="../assets/plywood.webp?v=283e42880c5c">
+<!-- /downloads -->
+<link rel="stylesheet" href="../studio.css?v=1842265d9aef" />
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -144,18 +163,17 @@ Third-party notices are in ../licenses/.
     </main>
     <aside id="busy" role="status">正在加载双臂仿真…</aside>
 <div id="message" role="alert" hidden></div>
-<script src="vendor/three.min.js"></script>
-<script src="assets/wood.js"></script>
-<script src="assets/panda-assets.js"></script>
-<script src="engine/kinematics.js?v=04041473e9"></script>
-<script src="vendor/mujoco.js"></script>
-<script src="engine/robot-shapes.js?v=0d633210d6"></script>
-<script src="engine/physics.js?v=80e82311e6"></script>
-<script src="engine/tasks.js?v=b4f1692f62"></script>
-<script src="engine/view.js?v=48b2daed97"></script>
-<script src="engine/simulation.js?v=1204455979"></script>
-<script src="../studio.js?v=717bc8e8d5"></script>
-<script src="../dual-reference.js?v=a91549c6e6"></script>
-<script src="shell.js?v=9ce7991039"></script>
+<script src="../vendor/three.min.js?v=518569adc298"></script>
+<script src="../vendor/mujoco-loader.js?v=f6afa2c73cd9"></script>
+<script src="../engine/start.js?v=412ef6466756"></script>
+<script src="engine/kinematics.js?v=04041473e9c6"></script>
+<script src="engine/robot-shapes.js?v=0d633210d679"></script>
+<script src="engine/physics.js?v=80e82311e60f"></script>
+<script src="engine/tasks.js?v=b4f1692f626e"></script>
+<script src="engine/view.js?v=1a8844189f37"></script>
+<script src="engine/simulation.js?v=1204455979a0"></script>
+<script src="../studio.js?v=717bc8e8d5e6"></script>
+<script src="../dual-reference.js?v=a91549c6e6d6"></script>
+<script src="shell.js?v=9ce7991039ab"></script>
 </body>
 </html>

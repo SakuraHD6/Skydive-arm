@@ -3,7 +3,6 @@
 'use strict';
 const T=THREE,K=root.PiperKinematics,M=root.PiperModel,Tasks=root.PiperTasks;
 const v=(a)=>new T.Vector3(...a), q=(a)=>new T.Quaternion(a[1],a[2],a[3],a[0]);
-function studio(renderer){const pm=new T.PMREMGenerator(renderer),env=pm.fromScene(new T.Scene(),.04),texture=env.texture;pm.dispose();return texture;}
 function bytes(){return root.PiperMeshData;}
 function makeMesh(geom,material){const m=new T.Mesh(geom,material);m.castShadow=true;m.receiveShadow=true;return m;}
 function geometry(data){const g=new T.BufferGeometry(),dataBytes=bytes();g.setAttribute('position',new T.BufferAttribute(new Float32Array(dataBytes.buffer,data.positionsOffset,data.positionsLength/4),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(dataBytes.buffer,data.normalsOffset,data.normalsLength/4),3));g.setIndex(new T.BufferAttribute(new Uint32Array(dataBytes.buffer,data.indicesOffset,data.indicesLength/4),1));return g;}
@@ -40,7 +39,6 @@ root.PiperViewport=function(dual){
  const main=document.querySelector('#mainView'),secondary=document.querySelector(dual?'#leftWrist':'#wristView'),rightSecondary=dual?document.querySelector('#rightWrist'):null,renderer=new T.WebGLRenderer({canvas:main,antialias:!isJetsonBrowser,preserveDrawingBuffer:true,powerPreference:isJetsonBrowser?'low-power':'high-performance'});renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.outputColorSpace=T.SRGBColorSpace;
  const scene = new T.Scene();
  scene.background = new T.Color(0xd3e0eb);
- scene.environment = studio(renderer);
  scene.add(new T.HemisphereLight(0xffffff, 0xd3e1f5, 1.92));
  const sun = new T.DirectionalLight(0xfff8ed, 1.94);
  sun.position.set(.65, -.55, 1.5);

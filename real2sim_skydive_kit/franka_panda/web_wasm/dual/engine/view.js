@@ -168,7 +168,7 @@
     const scene = new T.Scene();
     scene.background = new T.Color(0xd2dde9);
     scene.fog = new T.FogExp2(0xd2dde9, 0.123);
-    scene.environment = studio(renderer);
+    scene.environment = window.pandaLighting || studio(renderer);
     const sun = put(scene, new T.DirectionalLight(0xfff6e8, 1.84), -1.08, -1.02, 2.8);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);

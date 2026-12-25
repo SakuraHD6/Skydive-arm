@@ -368,7 +368,7 @@
     renderer.shadowMap.autoUpdate = false;
     renderer.outputColorSpace = T.SRGBColorSpace;
     const scene = new T.Scene();
-    scene.environment = studio(renderer);
+    scene.environment = window.pandaLighting || studio(renderer);
     const sun = put(scene, new T.DirectionalLight(0xfff7ec, 1.77), -0.75, -1.25, 2.48);
     sun.target.position.set(0.34, 0, 0);
     scene.add(sun.target);

@@ -5,7 +5,26 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#112631">
   <title>Skydive · Franka Panda 单臂仿真</title>
-  <link rel="stylesheet" href="studio.css?v=1842265d9a">
+<!-- downloads -->
+<script>
+  (() => {
+    const models = {"panda": "./assets/panda-pack.bin?v=7201cd336e18"};
+    const requested = new URLSearchParams(location.search).get('robot');
+    const robot = requested === 'xle_dual' ? 'xle' :
+      (requested === 'so101' || requested === 'so101_dual' ? 'so101' : 'sawyer');
+    const name = Object.hasOwn(models,robot) ? robot : Object.keys(models)[0];
+    const get = url => {
+      const request = fetch(url, {cache:'force-cache'});
+      request.catch(() => {}); // The console handles rejections after parsing.
+      return request;
+    };
+    window.armDownloads = {name, wasm: get('./vendor/mujoco-wasm.bin?v=0a30c4a9407b'), model: get(models[name]), light: get("./assets/panda-light.bin?v=14bdeda560d5")};
+    window.WOOD = './assets/plywood.webp?v=283e42880c5c';
+  })();
+</script>
+<link rel="preload" as="image" crossorigin="anonymous" href="./assets/plywood.webp?v=283e42880c5c">
+<!-- /downloads -->
+  <link rel="stylesheet" href="studio.css?v=1842265d9aef">
 </head>
 <body>
   <svg class="symbols" aria-hidden="true">
@@ -83,20 +102,19 @@
   <div class="warning" id="warning" role="alert"></div>
   <button class="exit-focus" id="exitFocus" hidden>退出简约模式 <kbd>Esc</kbd></button>
   <div class="busy-toast" id="busyToast" role="status">执行中…</div>
-  <script src="studio.js?v=717bc8e8d5"></script>
+  <script src="studio.js?v=717bc8e8d5e6"></script>
   <script>ArmStudio.header('panda', document.getElementById('sceneSelect'));</script>
-  <script src="vendor/three.min.js"></script>
-  <script src="assets/wood.js"></script>
-  <script src="assets/panda-assets.js"></script>
-  <script src="engine/kinematics.js?v=04041473e9"></script>
-  <script src="engine/props.js?v=e8a4635083"></script>
-  <script src="engine/kitchen.js?v=6fbbf09d68"></script>
-  <script src="engine/scene.js?v=6fff874db0"></script>
-  <script src="vendor/mujoco.js"></script>
-  <script src="engine/robot-shapes.js?v=0d633210d6"></script>
-  <script src="engine/physics.js?v=72fae8063c"></script>
-  <script src="engine/simulation.js?v=6f2e1218a3"></script>
-  <script src="robots.js?v=4ae753d495"></script>
-  <script src="app.js?v=15c2825cea"></script>
+  <script src="vendor/three.min.js?v=518569adc298"></script>
+  <script src="vendor/mujoco-loader.js?v=f6afa2c73cd9"></script>
+  <script src="engine/start.js?v=412ef6466756"></script>
+  <script src="engine/kinematics.js?v=04041473e9c6"></script>
+  <script src="engine/props.js?v=e8a463508387"></script>
+  <script src="engine/kitchen.js?v=6fbbf09d68b6"></script>
+  <script src="engine/scene.js?v=1539c0e25dba"></script>
+  <script src="engine/robot-shapes.js?v=0d633210d679"></script>
+  <script src="engine/physics.js?v=72fae8063c9e"></script>
+  <script src="engine/simulation.js?v=6f2e1218a303"></script>
+  <script src="robots.js?v=4ae753d49595"></script>
+  <script src="app.js?v=15c2825cea2c"></script>
 </body>
 </html>

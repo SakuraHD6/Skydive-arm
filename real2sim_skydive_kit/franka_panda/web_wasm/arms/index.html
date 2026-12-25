@@ -5,9 +5,28 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#112631">
   <title>Skydive · 积木归位</title>
+<!-- downloads -->
+<script>
+  (() => {
+    const models = {"sawyer": "../assets/sawyer-pack.bin?v=9e1fd3dcd273", "so101": "../assets/so101-pack.bin?v=8f2492959a95", "xle": "../assets/xle-pack.bin?v=d9832e12bbab"};
+    const requested = new URLSearchParams(location.search).get('robot');
+    const robot = requested === 'xle_dual' ? 'xle' :
+      (requested === 'so101' || requested === 'so101_dual' ? 'so101' : 'sawyer');
+    const name = Object.hasOwn(models,robot) ? robot : Object.keys(models)[0];
+    const get = url => {
+      const request = fetch(url, {cache:'force-cache'});
+      request.catch(() => {}); // The console handles rejections after parsing.
+      return request;
+    };
+    window.armDownloads = {name, wasm: get('../vendor/mujoco-wasm.bin?v=0a30c4a9407b'), model: get(models[name])};
+    window.WOOD = '../assets/plywood.webp?v=283e42880c5c';
+  })();
+</script>
+<link rel="preload" as="image" crossorigin="anonymous" href="../assets/plywood.webp?v=283e42880c5c">
+<!-- /downloads -->
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="../studio.css?v=1842265d9a">
-  <link rel="stylesheet" href="arms.css?v=648f129ca0">
+  <link rel="stylesheet" href="../studio.css?v=1842265d9aef">
+  <link rel="stylesheet" href="arms.css?v=648f129ca035">
 </head>
 <body>
   <select id="sceneSelect" aria-label="选择场景"><option value="block">积木归位</option></select>
@@ -45,12 +64,12 @@
     </div>
     <section id="panels" aria-label="机械臂控制"></section>
   </main>
-  <script src="../studio.js?v=717bc8e8d5"></script>
-  <script src="../vendor/three.min.js"></script>
-  <script src="../assets/wood.js"></script>
-  <script src="../vendor/mujoco.js"></script>
-  <script src="simulation.js?v=2b958a3820"></script>
-  <script src="view.js?v=a177149dc7"></script>
-  <script src="app.js?v=724456a1cf"></script>
+  <script src="../studio.js?v=717bc8e8d5e6"></script>
+  <script src="../vendor/three.min.js?v=518569adc298"></script>
+  <script src="../vendor/mujoco-loader.js?v=f6afa2c73cd9"></script>
+  <script src="../engine/start.js?v=412ef6466756"></script>
+  <script src="simulation.js?v=2b958a3820d2"></script>
+  <script src="view.js?v=a177149dc70d"></script>
+  <script src="app.js?v=74c3a84cb526"></script>
 </body>
 </html>

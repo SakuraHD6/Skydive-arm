@@ -24,6 +24,11 @@ Skydive modifications to the upstream descriptions and visual assets are generat
 
 ## Rebuilding
 
+Each model pack contains the mesh library, scene XML and task settings for that model.
+The browser reverses the 16-bit delta encoding before constructing the meshes. Both
+Sawyer slots share a pack, as do the two SO-101 scenes. Rebuild the packs before
+updating the versioned HTML references.
+
 Use Python with MuJoCo 3.3.7, NumPy and SciPy. Prepare a source directory with the following structure. Keep the directory outside the published site.
 
 - factory/sawyer_robot/ and factory/intera_common/ are RethinkRobotics checkouts at d1ef3d0ca83d0a943839783efd9b162e6930f2b7 and a298fec02b8300e23841085a73c2039261c3d43c respectively.
@@ -33,6 +38,8 @@ Use Python with MuJoCo 3.3.7, NumPy and SciPy. Prepare a source directory with t
 Run the following commands from the repository root. The browser test requires Playwright and Chrome. Serve the repository over HTTP and pass the arms directory URL with its trailing slash.
 
     python tools/build_arms.py path/to/sources
+    python tools/build_web_assets.py
+    node real2sim_skydive_kit/franka_panda/web_wasm/tests/check_assets.cjs
     python tools/make_static_pages.py
     python real2sim_skydive_kit/franka_panda/web_wasm/arms/tests/check_grasp.py
     node real2sim_skydive_kit/franka_panda/web_wasm/arms/tests/check_arms.cjs http://localhost:8000/real2sim_skydive_kit/franka_panda/web_wasm/arms/

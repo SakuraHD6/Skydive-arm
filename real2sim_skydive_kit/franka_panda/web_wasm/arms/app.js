@@ -25,9 +25,18 @@
     if (!response.ok) throw Error('模型资源加载失败 '+path);
     return response[method]();
   }
-  const base=key.replace('_dual','');
-  const [mj,xml,config,library,bytes]=await Promise.all([loadPhysicsEngine(),resource(modelKey+'.xml','text'),
-    resource(modelKey+'.scene.json','json'),resource(base+'.json','json'),resource(base+'.bin','arrayBuffer')]);
+  // Cached HTML from the previous release still uses separate model files.
+  async function loadScene() {
+    if (window.armDownloads) {
+      const mj=await loadPhysicsEngine();
+      const {library,buffer,scenes}=window.armModels;
+      return [mj,scenes[modelKey].xml,scenes[modelKey].config,library,buffer];
+    }
+    const base=key.replace('_dual','');
+    return Promise.all([loadPhysicsEngine(),resource(modelKey+'.xml','text'),
+      resource(modelKey+'.scene.json','json'),resource(base+'.json','json'),resource(base+'.bin','arrayBuffer')]);
+  }
+  const [mj,xml,config,library,bytes]=await loadScene();
   if (config.slot) {
     const selector=$('mount');
     selector.hidden=false;

@@ -29,7 +29,26 @@ Third-party notices are in ../licenses/.
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Skydive · Piper 双臂仿真</title>
-<link rel="stylesheet" href="../../franka_panda/web_wasm/studio.css?v=1842265d9a" />
+<!-- downloads -->
+<script>
+  (() => {
+    const models = {"piper": "../../franka_panda/web_wasm/assets/piper-pack.bin?v=926f1a1ed4ca"};
+    const requested = new URLSearchParams(location.search).get('robot');
+    const robot = requested === 'xle_dual' ? 'xle' :
+      (requested === 'so101' || requested === 'so101_dual' ? 'so101' : 'sawyer');
+    const name = Object.hasOwn(models,robot) ? robot : Object.keys(models)[0];
+    const get = url => {
+      const request = fetch(url, {cache:'force-cache'});
+      request.catch(() => {}); // The console handles rejections after parsing.
+      return request;
+    };
+    window.armDownloads = {name, wasm: get('../../franka_panda/web_wasm/vendor/mujoco-wasm.bin?v=0a30c4a9407b'), model: get(models[name])};
+    window.WOOD = '../../franka_panda/web_wasm/assets/plywood.webp?v=283e42880c5c';
+  })();
+</script>
+<link rel="preload" as="image" crossorigin="anonymous" href="../../franka_panda/web_wasm/assets/plywood.webp?v=283e42880c5c">
+<!-- /downloads -->
+<link rel="stylesheet" href="../../franka_panda/web_wasm/studio.css?v=1842265d9aef" />
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -144,17 +163,17 @@ Third-party notices are in ../licenses/.
     </main>
     <aside id="busy" role="status">正在加载双臂仿真…</aside>
 <div id="message" role="alert" hidden></div>
-<script src="vendor/three.min.js"></script>
-<script src="assets/wood.js"></script>
-<script src="engine/tasks.js?v=2655c624a0"></script>
-<script src="assets/piper-model.js?v=37dab04c61"></script>
-<script src="engine/kinematics.js?v=3bbe16d510"></script>
-<script src="vendor/mujoco.js"></script>
-<script src="engine/physics.js?v=3a6a8db9c1"></script>
-<script src="engine/scene.js?v=1063ca9397"></script>
-<script src="engine/simulation.js?v=ac806545fa"></script>
-<script src="../../franka_panda/web_wasm/studio.js?v=717bc8e8d5"></script>
-<script src="../../franka_panda/web_wasm/dual-reference.js?v=a91549c6e6"></script>
-<script src="dual.js?v=ab141d2df0"></script>
+<script src="../../franka_panda/web_wasm/vendor/three.min.js?v=518569adc298"></script>
+<script src="../../franka_panda/web_wasm/vendor/mujoco-loader.js?v=f6afa2c73cd9"></script>
+<script src="../../franka_panda/web_wasm/engine/start.js?v=412ef6466756"></script>
+<script src="engine/tasks.js?v=2655c624a053"></script>
+<script src="assets/piper-model.js?v=b1fc1d211f1f"></script>
+<script src="engine/kinematics.js?v=3bbe16d51013"></script>
+<script src="engine/physics.js?v=3a6a8db9c19c"></script>
+<script src="engine/scene.js?v=fdf72541a84a"></script>
+<script src="engine/simulation.js?v=ac806545fa8e"></script>
+<script src="../../franka_panda/web_wasm/studio.js?v=717bc8e8d5e6"></script>
+<script src="../../franka_panda/web_wasm/dual-reference.js?v=a91549c6e6d6"></script>
+<script src="dual.js?v=ab141d2df01c"></script>
 </body>
 </html>

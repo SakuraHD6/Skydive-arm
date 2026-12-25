@@ -39,8 +39,10 @@ The Sawyer, SO-101 and XLeRobot MJCFs and meshes are adapted for simulation. See
 The browser uses the [AgileX V100 URDF and DAE files](https://github.com/agilexrobotics/piper_ros/tree/ac41fcbcdda598f01b51cf6175ed9a24d0dacadc/src/piper_description) for Piper. Skydive converts the meshes to indexed buffers, preserves the link frames and inertias, and adds contact proxies and simulation drives. The native Piper model remains separate.
 
 The Panda meshes follow the conversion in `panda-NOTICE.txt`. Skydive uses the finger collision dimensions from [franka_hand.xacro](https://github.com/frankaemika/franka_ros/tree/ddd2fffd9de44b02ad15b4bbb2bfa2cec4d60d98/franka_description). Historical Meta-World and lerobot-env-so101 notices remain with the earlier model credits.
-The MuJoCo browser loader is repackaged for offline use, as described in `mujoco-NOTICE.txt`; the
-WebAssembly binary itself is unmodified.
+The shared MuJoCo loader uses the same JavaScript bindings and unmodified WebAssembly
+binary as the original bundled script. The binary is served separately in gzip format.
+The browser mesh packs use reversible encoding of the existing geometry. The table
+texture is a WebP conversion of the bundled Poly Haven image.
 
 The upstream license texts and notices in those files are retained unmodified.
 
