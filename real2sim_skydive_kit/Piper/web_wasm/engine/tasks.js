@@ -13,14 +13,31 @@
     };
   }
 
+  // Banana centreline samples [x, radius] in mm. The full-width section
+  // extends to ±26 mm to support the centre of mass when resting on the table.
+  const banana = [
+    [-47,6], [-40,10], [-33,13], [-26,15], [-13,15], [0,15],
+    [13,15], [26,15], [33,13], [40,10], [46,6], [51,4],
+  ].map(([x,r]) => [x / 1000, .0118 * x * x / 1000, r / 1000]);
+  const fruitTypes = {
+    apple:  {radius:.025, mass:.041, color:'#c82025'},
+    orange: {radius:.024, mass:.040, color:'#f58309'},
+    banana: {radius:.015, mass:.059, color:'#ffcb17', curve:banana},
+    peach:  {radius:.026, mass:.045, color:'#fdaf55'},
+  };
+  function fruit(id, x, y) {
+    const type = fruitTypes[id];
+    return {id, kind:id, pos:[x, y, type.radius], ...type};
+  }
+
   root.PiperTasks = {
     // Leave 35 mm behind the single-arm mounting plate. Keep base coordinates unchanged.
     table: { size: [.74, .80, .03], pos: [.25, 0, -.015] },
     basket: {"pos":[0.3,0.26,0],"floor":[0.075,0.055,0.006],"walls":[[0.069,0,0.041,0.006,0.055,0.035],[-0.069,0,0.041,0.006,0.055,0.035],[0,0.049,0.041,0.075,0.006,0.035],[0,-0.049,0.041,0.075,0.006,0.035]]},
     fruits: [
-      {"id":"apple","pos":[0.26,-0.17,0.025],"shape":"sphere","radius":0.025,"mass":0.041,"color":"#df332d"},
-      {"id":"orange","pos":[0.33,0.02,0.024],"shape":"sphere","radius":0.024,"mass":0.04,"color":"#f39a19"},
-      {"id":"banana","pos":[0.19,0.1,0.03],"shape":"cylinder","radius":0.024,"length":0.06,"mass":0.059,"color":"#e6d62a"},
+      fruit('apple', 0.26, -0.17),
+      fruit('orange', 0.33, 0.02),
+      fruit('banana', 0.235, 0.095),
     ],
     baseSpacing: 0.9,
     home: [0,1.57,-1.3485,0,0,0],
@@ -33,10 +50,10 @@
       basket: sharedTray(),
       // Left base coordinates. Mirror the Y component for the right arm.
       fruits: [
-        {"id":"apple","pos":[0.26,-0.03,0.025],"shape":"sphere","radius":0.025,"mass":0.041,"color":"#df332d"},
-        {"id":"orange","pos":[0.36,0.08,0.024],"shape":"sphere","radius":0.024,"mass":0.04,"color":"#f39a19"},
-        {"id":"banana","pos":[0.2,0.12,0.03],"shape":"cylinder","radius":0.024,"length":0.06,"mass":0.059,"color":"#e6d62a"},
-        {"id":"peach","pos":[0.3,0.2,0.026],"shape":"sphere","radius":0.026,"mass":0.045,"color":"#f08a6c"},
+        fruit('apple', 0.26, -0.03),
+        fruit('orange', 0.36, 0.08),
+        fruit('banana', 0.235, 0.12),
+        fruit('peach', 0.3, 0.2),
       ],
     },
     dualLayout() {

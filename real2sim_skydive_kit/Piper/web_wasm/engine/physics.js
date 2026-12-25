@@ -25,28 +25,41 @@ function arm(prefix,base){
  }
  for (const i of [7,8]) {
   const body=b['link'+i],joint=body.joints[0],sign=i===7?-1:1;
+  const finger = prefix + 'link' + i;
   x+=`<body name="${prefix}link${i}" pos="${fmt(body.pos)}" quat="${fmt(body.quat)}" gravcomp="1">${inertia(body)}
     <joint name="${prefix}joint${i}" type="slide" axis="${fmt(joint.axis)}" range="${fmt(joint.range)}" armature=".005"/>
-    ${box([0,sign*.010,-.0035],[.025,.030,.007],pad)}
-    ${box([0,sign*.037,-.008],[.033,.024,.012],pad)}
-    ${box([0,sign*.060,-.013],[.042,.022,.022],contact)}</body>`;
+    ${box([0,sign*.010,-.0035],[.025,.030,.007],'name="'+finger+'_tip" '+pad)}
+    ${box([0,sign*.037,-.008],[.033,.024,.012],'name="'+finger+'_pad" '+pad)}
+    ${box([0,sign*.060,-.013],[.042,.022,.022],'name="'+finger+'_base" '+contact)}</body>`;
  }
  return x+'</body>'.repeat(7);
 }
 function actuators(prefix){return M.actuators.map((a,i)=>`<position name="${prefix}${a.name}" joint="${prefix}${a.joint}" kp="${a.kp}" kv="${a.kv}" forcerange="${fmt(a.forcerange)}"/>`).join('');}
-function fruit(f,offset){const p=f.pos.map((v,i)=>v+offset[i]);return `<body name="${f.id}" pos="${fmt(p)}"><freejoint name="${f.id}_free"/><geom name="${f.id}_geom" type="${f.shape}" size="${f.shape==='sphere'?f.radius:fmt([f.radius,f.length/2])}" mass="${f.mass}" friction="1.6 .05 .01" condim="4" solref=".004 1" solimp=".95 .99 .001" density="700"/></body>`;}
+function fruit(f) {
+  // Each fruit has one free joint. Distribute the specified total mass over
+  // overlapping contact spheres rather than assigning it to every segment.
+  const parts = f.curve || [[0, 0, f.radius]];
+  const weight = parts.reduce((sum, [,,r]) => sum + r ** 3, 0);
+  const shapes = parts.map(([x, y, r], i) => {
+    const name = f.id + '_geom' + (i ? '_' + i : '');
+    const mass = f.mass * r ** 3 / weight;
+    return geom('geom', `name="${name}" type="sphere" pos="${fmt([x, y, 0])}" size="${r}" mass="${mass}"
+      friction="1.6 .05 .01" condim="4" solref=".004 1" solimp=".95 .99 .001"`);
+  });
+  return `<body name="${f.id}" pos="${fmt(f.pos)}"><freejoint name="${f.id}_free"/>${shapes.join('')}</body>`;
+}
 function basket(offset,spec=T.basket){const b=spec,p=b.pos.map((v,i)=>v+offset[i]);let x=`<body name="basket" pos="${fmt(p)}">${box([0,0,.006],b.floor.map(v=>v*2),'contype="4" conaffinity="3" friction=".8"')}`;
  for(const w of b.walls)x+=box(w.slice(0,3),w.slice(3).map(v=>v*2),'contype="4" conaffinity="3" friction=".8"');
  return x+'</body>';}
 function xml(dual=false){
  const L=dual?T.dualLayout():null;
  let arms=arm('',[0,0,0]),drives=actuators(''),eq='<equality><joint joint1="joint8" joint2="joint7" polycoef="0 -1 0 0 0" solref=".005 1"/></equality>';
- let props=T.fruits.map(f=>fruit(f,[0,0,0])).join('')+basket([0,0,0]);
+ let props=T.fruits.map(fruit).join('')+basket([0,0,0]);
  if(dual){
   arms=arm('L_',L.bases.left)+arm('R_',L.bases.right);drives=actuators('L_')+actuators('R_');
   eq='<equality><joint joint1="L_joint8" joint2="L_joint7" polycoef="0 -1 0 0 0" solref=".005 1"/><joint joint1="R_joint8" joint2="R_joint7" polycoef="0 -1 0 0 0" solref=".005 1"/></equality>';
   // Shared box at the front centre; each arm's fruits sit on its outer side.
-  props=L.fruits.map(f=>fruit(f,[0,0,0])).join('')+basket([0,0,0],L.basket);
+  props=L.fruits.map(fruit).join('')+basket([0,0,0],L.basket);
  }
  const top = dual ? L.table : T.table;
  return `<mujoco model="piper_${dual?'dual':'single'}_wasm"><compiler angle="radian" autolimits="true" alignfree="false"/><option timestep=".001" integrator="implicitfast" solver="Newton" cone="elliptic" impratio="10" gravity="0 0 -9.81"/><default><geom contype="1" conaffinity="7" condim="4" solref=".006 1" solimp=".94 .99 .001"/></default><worldbody><geom name="floor" type="plane" pos="0 0 -.72" size="4 4 .05" contype="4" conaffinity="1"/>${box(top.pos,top.size,'contype="4" conaffinity="1" friction=".58 .003 .0003"')}${arms}${props}</worldbody>${eq}<actuator>${drives}</actuator></mujoco>`;
@@ -61,7 +74,8 @@ root.buildPiperPhysics=function(mj,dual=false){
  const arms=sides.map(arm),readArm=(side)=>{const a=typeof side==='string'?arms.find(a=>a.side===side):side,q=a.qadr.slice(0,6).map((i)=>data.qpos[i]).map((v,i)=>Math.max(K.limits[i][0],Math.min(K.limits[i][1],v))),left=data.qpos[a.qadr[6]],right=data.qpos[a.qadr[7]],base=a.offset,visual=K.fk(q,(left-right)*1000,base);
   for(const[name,key]of[['link7','left'],['link8','right']]){const id=mj.mj_name2id(model,mj.mjtObj.mjOBJ_BODY.value,a.prefix+name);visual[key]={p:Array.from(data.xpos.subarray(id*3,id*3+3)),q:Array.from(data.xquat.subarray(id*4,id*4+4))};visual.links[K.names.indexOf(name)]=visual[key];}
   return{joints:q,width:Math.max(0,Math.min(M.maxGap,(left-right)*1000)),model:visual,tcp:K.fk(q).tcp};};
- const objects=[];for(let i=0;i<model.nbody;i++){const name=mj.mj_id2name(model,mj.mjtObj.mjOBJ_BODY.value,i);if(/apple|orange|banana|peach|basket/.test(name))objects.push({id:name,index:i});}
+ const fruits=dual?T.dualLayout().fruits:T.fruits;
+ const objects=['basket',...fruits.map(f=>f.id)].map(id=>({id,index:mj.mj_name2id(model,mj.mjtObj.mjOBJ_BODY.value,id)}));
  const advance=(n)=>{for(let i=0;i<n;i++)mj.mj_step(model,data);};
  // Keep the single gripper above the fruit with a clear line of sight to the basket.
  const ready = (dual ? [-0.33, 83.53, -65.54, 0.06, 67, -0.35] : [0, 64, -58, 0, 57, 0])
@@ -85,7 +99,20 @@ root.buildPiperPhysics=function(mj,dual=false){
  function objectPosition(id){const name=id==='L_basket'||id==='R_basket'?'basket':id,i=mj.mj_name2id(model,mj.mjtObj.mjOBJ_BODY.value,name);return i<0?null:Array.from(data.xpos.subarray(i*3,i*3+3));}
  function paint(nodes){mj.mj_kinematics(model,data);let changed=false;for(const o of objects){const node=nodes[o.id];if(!node)continue;node.position.fromArray(data.xpos.subarray(o.index*3,o.index*3+3));node.quaternion.set(data.xquat[o.index*4+1],data.xquat[o.index*4+2],data.xquat[o.index*4+3],data.xquat[o.index*4]);changed=true;}return changed;}
  function live(n){for(let k=0;k<n;k++)mj.mj_step(model,data);}
- function contacts(){const pairs=[];for(let i=0;i<data.ncon;i++){const c=data.contact[i],a=mj.mj_id2name(model,mj.mjtObj.mjOBJ_GEOM.value,c.geom1),b=mj.mj_id2name(model,mj.mjtObj.mjOBJ_GEOM.value,c.geom2);pairs.push([a,b]);}return pairs;}
+ function contacts() {
+   // Embind exposes MjContactVec, not a JS array. Release the temporary
+   // vector and the handles returned by get() after copying the two names.
+   const pairs = [], list = data.contact;
+   const name = id => mj.mj_id2name(model, mj.mjtObj.mjOBJ_GEOM.value, id);
+   try {
+     for (let i = 0; i < data.ncon; i++) {
+       const c = list.get(i);
+       try { pairs.push([name(c.geom1), name(c.geom2)]); }
+       finally { c.delete(); }
+     }
+     return pairs;
+   } finally { list.delete(); }
+ }
  reset();return{model,data,readArm,drive,reset,advance,live,paint,objectPosition,contacts,dt:.001,dispose(){data.delete();model.delete();}};
 };
 })(typeof window==='undefined'?globalThis:window);

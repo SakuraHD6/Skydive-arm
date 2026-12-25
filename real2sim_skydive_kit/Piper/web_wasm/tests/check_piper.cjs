@@ -3,6 +3,84 @@
 const assert=require('node:assert/strict');
 // Playwright is a regular Node dependency (npm install playwright); PLAYWRIGHT_CHANNEL selects the browser.
 const {chromium}=require('playwright');
+// Use one uninterrupted simulation per scene. All waypoints are in the
+// selected arm's base frame. Come down over the rim before opening the jaws.
+async function checkHarvest(page, dual) {
+  const {models, picks, final} = await page.evaluate(async dual => {
+    const mj = await loadPhysicsEngine();
+    const {physics, view} = piper, {model} = physics;
+    const layout = dual ? PiperTasks.dualLayout() : PiperTasks;
+    if (dual) piper.selectArm('left');
+    piper.reset();
+    const models = layout.fruits.map(f => {
+      const {geometry, material} = view.props[f.id];
+      geometry.computeBoundingBox();
+      const size = geometry.boundingBox.getSize(new THREE.Vector3());
+      const body = mj.mj_name2id(model, mj.mjtObj.mjOBJ_BODY.value, f.id);
+      return {id:f.id, kind:f.kind, size:size.toArray(), parts:model.body_geomnum[body],
+        mass:model.body_mass[body], expectedMass:f.mass, expectedParts:f.curve?.length || 1,
+        colored:material.vertexColors && !!geometry.getAttribute('color'),
+        shared:!dual || geometry === view.props['L_' + f.kind].geometry};
+    });
+    // Drop the long fruit first, then use separate spots for the round fruit.
+    // The banana curves toward +Y on both sides, so its drop points differ.
+    const targets = dual ? {
+      L_banana:[.400,-.275,.155], L_apple:[.345,-.200,.150],
+      L_orange:[.398,-.207,.150], L_peach:[.450,-.198,.150],
+      R_banana:[.400,.245,.155], R_apple:[.345,.200,.150],
+      R_orange:[.398,.190,.150], R_peach:[.450,.198,.150],
+    } : {banana:[.285,.265,.140], apple:[.257,.245,.145], orange:[.312,.245,.145]};
+    const down = [0,0,1,0], transit = [.258819,0,.965926,0], picks = [];
+    for (const [id, release] of Object.entries(targets)) {
+      const side = id.startsWith('R_') ? 'right' : 'left';
+      if (dual) piper.selectArm(side);
+      const fruit = layout.fruits.find(f => f.id === id);
+      const [x,y] = fruit.pos.map((v,i) => v - (dual ? layout.bases[side][i] : 0));
+      const approach = [release[0], release[1], .175];
+      piper.moveTo({p:[x,y,.16],q:transit});
+      const drift = Math.hypot(...physics.objectPosition(id).map((v,i) => v-fruit.pos[i]));
+      piper.moveTo({p:[x,y,fruit.radius+.03],q:down});
+      piper.setGripper(0);
+      const gap = piper.getState().gripperMm;
+      piper.moveTo({p:[x,y,.20],q:transit});
+      const lifted = physics.objectPosition(id)[2];
+      const prefix = dual ? id.slice(0,2) : '';
+      const touching = physics.contacts().filter(pair => pair.some(name => name?.startsWith(id+'_geom'))).flat();
+      const contact = [7,8].every(i => touching.some(name => name?.startsWith(prefix+'link'+i+'_')));
+      piper.moveTo({p:approach,q:transit});
+      piper.moveTo({p:release,q:transit});
+      piper.setGripper(100);
+      physics.advance(1100);
+      piper.moveTo({p:approach,q:transit});
+      const {gripperMm,task} = piper.getState();
+      picks.push({id, drift, gap, diameter:2000*fruit.radius, contact, lifted, open:gripperMm, inside:task.inBasket});
+    }
+    physics.advance(1400);
+    return {models, picks, final:piper.getState().task};
+  }, dual);
+  assert.equal(models.length, dual ? 8 : 3);
+  for (const m of models) {
+    assert(m.colored && m.shared, m.id+' missing colored or shared geometry');
+    assert(Math.abs(m.mass-m.expectedMass)<1e-6, m.id+' mass changed');
+    assert.equal(m.parts,m.expectedParts,m.id+' mismatch between contact and render models');
+    if (m.kind === 'banana') {
+      const [length,width,height] = m.size;
+      assert(m.parts>1 && length>3*height && width>1.5*height,m.id+' missing curved shape');
+    }
+  }
+  for (const [i,pick] of picks.entries()) {
+    assert(pick.drift<.001, pick.id+' drift before pickup '+pick.drift);
+    assert(Math.abs(pick.gap-pick.diameter)<4 && pick.contact && pick.lifted>.12, 'grasp '+JSON.stringify(pick));
+    assert(pick.open>99 && pick.inside===i+1, 'release '+JSON.stringify(pick));
+  }
+  assert(final.success && final.inBasket===models.length && final.total===models.length, JSON.stringify(final));
+  await page.locator('#successBadge').waitFor({state:'visible'});
+  console.log('PASS continuous contact grasps and release', final.inBasket, picks.map(p=>p.id+' '+p.gap.toFixed(1)+'mm').join(', '));
+  await page.evaluate(()=>piper.reset());
+  await page.locator('#successBadge').waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>piper.getState().task.inBasket),0);
+}
+
 (async()=>{
  const browser=await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL||'chrome',headless:true,...(process.env.TEST_PROXY?{proxy:{server:process.env.TEST_PROXY}}:{}),args:['--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:1500,height:1000}}),errors=[];
@@ -86,8 +164,9 @@ const {chromium}=require('playwright');
    assert(result.lifted[2]>.12,'apple not lifted by contact '+JSON.stringify(result));assert(result.task.inBasket===1,'apple not in basket');
    if(dual)assert(result.other.gripperMm>99&&result.other.jointsDeg.every((v,i)=>Math.abs(v-result.otherBefore[i])<.5),'other arm moved');
    console.log('PASS actual apple grasp/lift/drop',dual,result);
+   await checkHarvest(page,dual);
    await page.screenshot({path:__dirname+(dual?'/dual-final.png':'/single-final.png')});
-   // The main view must not be stretched. Project each fruit's bounding sphere with the real main-view camera and
+   // Project a circular reference at each fruit's centre, including the curved banana, and
    // compare its horizontal and vertical size in pixels; they are equal only if the camera aspect matches the canvas.
    const shape=await page.evaluate(()=>{
     const T=THREE,c=document.querySelector('#mainView'),cam=piper.view.orbit,W=c.clientWidth,H=c.clientHeight;
@@ -101,7 +180,7 @@ const {chromium}=require('playwright');
     return{aspect:cam.aspect,canvas:W/H,fruits:out};
    });
    assert(Math.abs(shape.aspect-shape.canvas)<1e-3,`main camera aspect ${shape.aspect} != canvas ${shape.canvas}: picture is stretched`);
-   for(const f of shape.fruits)assert(Math.abs(f.w-f.h)/Math.max(f.w,f.h)<.02,`${f.id} is not round on screen: ${f.w.toFixed(1)} x ${f.h.toFixed(1)} px`);
+   for(const f of shape.fruits)assert(Math.abs(f.w-f.h)/Math.max(f.w,f.h)<.02,`${f.id} reference circle stretched: ${f.w.toFixed(1)} x ${f.h.toFixed(1)} px`);
    console.log('PASS main view keeps proportions',shape.aspect.toFixed(3),shape.fruits.map(f=>`${f.id} ${f.w.toFixed(0)}x${f.h.toFixed(0)}`).join(', '));
   }
   assert.deepEqual(errors,[]);console.log('PASS browser no errors');

@@ -31,7 +31,6 @@ function buildTable(scene,dual){
   for(const sx of[-1,1])for(const sy of[-1,1]){const bolt=makeMesh(new T.CylinderGeometry(.005,.005,.003,16),steel);bolt.position.set(bx+sx*.065,y+sy*.065,.009);scene.add(bolt);}
  }
 }
-function fruitMesh(f){let geo;if(f.shape==='sphere')geo=new T.SphereGeometry(f.radius,40,24);else geo=new T.CylinderGeometry(f.radius,f.radius,f.length,40);return makeMesh(geo,new T.MeshStandardMaterial({color:f.color,roughness:.5}));}
 function basketMeshes(scene,dual){const nodes={},b=dual?Tasks.dualLayout().basket:Tasks.basket,mat=new T.MeshStandardMaterial({color:0xdf943a,roughness:.52});const g=new T.Group(),floor=makeMesh(new T.BoxGeometry(...b.floor.map(v=>v*2)),mat);floor.position.set(0,0,.006);g.add(floor);for(const w of b.walls){const m=makeMesh(new T.BoxGeometry(...w.slice(3).map(v=>v*2)),mat);m.position.fromArray(w.slice(0,3));g.add(m);}g.position.fromArray(b.pos);scene.add(g);nodes.basket=g;return nodes;}
 root.PiperViewport=function(dual){
  const isJetsonBrowser=/Linux aarch64|Linux armv/i.test(navigator.userAgent)||new URLSearchParams(location.search).get('quality')==='orin';
@@ -51,7 +50,15 @@ root.PiperViewport=function(dual){
  scene.add(sun);
  buildTable(scene,dual);
  const arms={},armSides=dual?['left','right']:['single'];for(const side of armSides)arms[side]=robot(scene);
- const props={...basketMeshes(scene,dual)};for(const f of dual?Tasks.dualLayout().fruits:Tasks.fruits){const mesh=fruitMesh(f);mesh.position.fromArray(f.pos);scene.add(mesh);props[f.id]=mesh;}
+ const props=basketMeshes(scene,dual);
+ for(const fruit of dual?Tasks.dualLayout().fruits:Tasks.fruits){
+   const {geometry,material}=root.PiperFruit(fruit);
+   const mesh=makeMesh(geometry,material);
+   mesh.name=fruit.id;
+   mesh.position.fromArray(fruit.pos);
+   scene.add(mesh);
+   props[fruit.id]=mesh;
+ }
   const depthMaterial=new T.MeshDepthMaterial({depthPacking:T.BasicDepthPacking,side:T.DoubleSide});let depthEnabled={left:false,right:false};
  // Keep the elbows in frame on wide screens. The offset rear view leaves
  // the left arm on the left and clears the two rows of fruit at rest.

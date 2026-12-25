@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="data:,">
   <meta name="theme-color" content="#112631">
   <title>Skydive · Piper 单臂仿真</title>
 <!-- downloads -->
@@ -101,17 +102,18 @@
   <div class="warning" id="warning" role="alert"></div>
   <button class="exit-focus" id="exitFocus" hidden>退出简约模式 <kbd>Esc</kbd></button>
   <div class="busy-toast" id="busyToast" role="status">执行中…</div>
-  <script src="../../franka_panda/web_wasm/locale.js?v=70c3bde44de2"></script>
+  <script src="../../franka_panda/web_wasm/locale.js?v=881aa8e3412f"></script>
   <script src="../../franka_panda/web_wasm/studio.js?v=bd6b40de6109"></script>
   <script>ArmStudio.header('piper', document.getElementById('sceneSelect'));</script>
   <script src="../../franka_panda/web_wasm/vendor/three.min.js?v=518569adc298"></script>
   <script src="../../franka_panda/web_wasm/vendor/mujoco-loader.js?v=f6afa2c73cd9"></script>
   <script src="../../franka_panda/web_wasm/engine/start.js?v=412ef6466756"></script>
-  <script src="engine/tasks.js?v=2655c624a053"></script>
+  <script src="engine/tasks.js?v=0080acf33839"></script>
   <script src="assets/piper-model.js?v=b1fc1d211f1f"></script>
   <script src="engine/kinematics.js?v=3bbe16d51013"></script>
-  <script src="engine/physics.js?v=3a6a8db9c19c"></script>
-  <script src="engine/scene.js?v=fdf72541a84a"></script>
+  <script src="engine/physics.js?v=dc66c947f1f3"></script>
+  <script src="engine/fruit.js?v=1a936e60d45f"></script>
+  <script src="engine/scene.js?v=5cfa6c721310"></script>
   <script src="engine/simulation.js?v=ac806545fa8e"></script>
   <script src="app.js?v=3e58277c24bb"></script>
 </body>

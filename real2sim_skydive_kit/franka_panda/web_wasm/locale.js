@@ -28,6 +28,8 @@
     '观看演示': 'Watch a demo', 'Sawyer、SO-101 和 XLeRobot 可点击“演示抓取”，从初始位置完成一次积木归位。点击“停止演示”或使用手动控制即可接管。': 'On Sawyer, SO-101 and XLeRobot, select “Run demo” to watch a pick-and-place cycle. Select “Stop demo” or use any motion control to take over.',
     '移动夹爪': 'Move the gripper', '点按加减键移动一步，按住连续移动，松开停止。用 X、Y、Z 平移。SO-101 和 XLeRobot 可调俯仰、滚转，其他机型可调 Rx、Ry、Rz。': 'Tap + or − for one step. Hold to move continuously and release to stop. Use X, Y and Z for translation. SO-101 and XLeRobot support pitch and roll. Other arms support Rx, Ry and Rz.',
     '抓取物体': 'Grasp an object', '将指垫降到物体两侧，再点击夹紧。滑块设置目标开度，毫米读数显示实际间距。夹住积木时，读数应接近积木宽度。': 'Lower the pads on either side of the object and select Close. The slider sets the target gap. The measured gap in millimeters should be close to the block width during a grasp.',
+    'Piper 水果入篮': 'Collecting fruit with Piper',
+    '用腕部相机对准香蕉中段，让两指横跨果身。将香蕉长边对齐篮子长边，靠近篮口再松开。': 'Use the wrist camera to center the fingers across the middle of the banana. Align it with the long side of the basket and lower it close to the rim before releasing.',
     '调节关节': 'Adjust joints', '切换到“关节角”后逐个调整关节。双臂场景可以分别控制左右臂。': 'Choose Joints to adjust each joint. In dual-arm scenes you can move the arms independently.',
     '查看视角': 'Camera views', '拖动主视角旋转，滚轮缩放，双击复位。Sawyer、SO-101 和 XLeRobot 可切换俯视，单臂还提供侧视。XLeRobot 可切换头部视角和全景。': 'Drag the main view to orbit, scroll to zoom and double-click to reset. Sawyer, SO-101 and XLeRobot have an overhead view. Single-arm variants also have a side view. XLeRobot adds head and wide views.',
     '仅供仿真。模型基于公开的机器人描述和网格，部分碰撞几何经过简化，未覆盖完整的自碰撞和轨迹碰撞检查。': 'Simulation only. Models use public robot descriptions and meshes. Some collision shapes are simplified, and self-collision and trajectory checks are incomplete. ',
