@@ -291,8 +291,15 @@ window.createArmView = function (sim, library, binary, canvases) {
       cam.lookAt(p.addScaledVector(axis,depth).addScaledVector(offset,shift));
     }
     const dpr=Math.min(window.devicePixelRatio,1.6);
+    // One backing store for the orbit and wrist views. Resizing a WebGL
+    // canvas per camera reallocates its multisampled colour and depth buffers.
+    const sizes=canvases.map(el=>[Math.round(el.clientWidth*dpr),Math.round(el.clientHeight*dpr)]);
+    const width=Math.max(...sizes.map(size=>size[0])), height=Math.max(...sizes.map(size=>size[1]));
+    const surface=renderer.domElement;
+    if(!width||!height)return;
+    if(surface.width!==width||surface.height!==height)renderer.setSize(width,height,false);
     canvases.forEach((el,i)=>{
-      const w=Math.round(el.clientWidth*dpr),h=Math.round(el.clientHeight*dpr);
+      const [w,h]=sizes[i];
       if(!w||!h)return;
       if(el.width!==w||el.height!==h){el.width=w;el.height=h;}
       const cam=cameras[order[i]];cam.aspect=w/h;
@@ -307,8 +314,8 @@ window.createArmView = function (sim, library, binary, canvases) {
         const fit=Math.max(1,(cam===cameras.head?1.35:1.08)/cam.aspect);
         cam.fov=2*Math.atan(Math.tan(base*Math.PI/360)*fit)*180/Math.PI;
       }
-      cam.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.render(scene,cam);
-      paint[i].drawImage(renderer.domElement,0,0);
+      cam.updateProjectionMatrix();renderer.setViewport(0,0,w,h);renderer.render(scene,cam);
+      paint[i].drawImage(surface,0,height-h,w,h,0,0,w,h);
     });
   }
   function recenter() {

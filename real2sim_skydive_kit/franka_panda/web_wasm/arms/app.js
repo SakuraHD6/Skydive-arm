@@ -5,7 +5,7 @@
   const requested=new URLSearchParams(location.search).get('robot');
   const key=Object.hasOwn(ArmStudio.additions,requested)?requested:'sawyer';
   const dual=key.endsWith('_dual'), xle=key==='xle_dual';
-  ArmStudio.header(key,$('sceneSelect'));
+  if (!$('robotSelect')) ArmStudio.header(key,$('sceneSelect'));
   const task=TaskKit.selected(key);
   const picker=$('sceneSelect');
   for(const t of TaskKit.available(key))picker.add(new Option(t.title,t.id));
@@ -200,7 +200,7 @@
     requestAnimationFrame(frame);
   }
   view.render(true);$('loading').hidden=true;document.body.classList.add('ready');
-  window.armLab={sim,view};wake('点按微调，长按连续移动');requestAnimationFrame(frame);
+  window.armLab={sim,view};status('点按微调，长按连续移动');requestAnimationFrame(frame);
 })().catch(error=>{
   console.error(error);ArmStudio.ui.text(document.getElementById('loading'),'无法启动仿真，请刷新页面或启用 WebGL。');
 });

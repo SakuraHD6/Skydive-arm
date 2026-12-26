@@ -45,6 +45,30 @@ h1 { font: 700 22px/1 'Segoe UI', system-ui, sans-serif; letter-spacing: -.8px; 
 .topbar label svg:last-child { left:auto; right:10px; width:15px; }
 .topbar select { appearance: none; border-radius: 9px; height: 36px; padding: 0 34px 0 36px; font-size: 13px; font-weight: 550; }
 .topbar option { background: #fff; color: var(--ink); }
+/* Retain the native picker on touch devices and engines without option events. */
+@supports (appearance:base-select) and selector(select:open) {
+  @media (hover:hover) and (pointer:fine) and (min-width:761px) {
+    #robotSelect, #robotSelect::picker(select) { appearance:base-select; }
+    #robotSelect { min-width:188px; align-items:center; border:0; color:inherit; background:transparent; }
+    #robotSelect::picker-icon { display:none; }
+    #robotSelect::picker(select) {
+      margin-block:6px; padding:5px; border:1px solid #dbe6e8; border-radius:12px;
+      background:#fff; box-shadow:0 10px 28px #102f4226;
+    }
+    #robotSelect option { padding:9px 12px; gap:9px; border-radius:7px; cursor:pointer; }
+    #robotSelect option:checked { color:#00756d; background:#e3f7f4; }
+    #robotSelect option:is(:hover,:focus-visible) { background:#eef4f6; color:#123245; }
+  }
+}
+.topbar .robot-picker.switching { border-color:#65e0ca; background:#65e0ca1c; }
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes arm-switch { to { transform:rotate(360deg); } }
+  .robot-picker.switching svg:last-child, body:not(.ready) .robot-picker svg:last-child { visibility:hidden; }
+  .robot-picker.switching::after, body:not(.ready) .robot-picker::after {
+    content:''; pointer-events:none; position:absolute; right:10px; width:11px; height:11px;
+    border:2px solid #65e0ca44; border-top-color:#65e0ca; border-radius:50%; animation:arm-switch .68s linear 12;
+  }
+}
 .mode-badge { margin-left: auto; font-size: 13px; color: #c5d7dd; gap: 6px; white-space: nowrap; }
 .mode-badge i, .status i { background:#e5b162; width: 7px; height: 7px; border-radius: 50%; flex: none; margin-right: 3px; }
 .ready .mode-badge i { background: #62e4b4; box-shadow: 0 0 0 4px #62e4b419; }

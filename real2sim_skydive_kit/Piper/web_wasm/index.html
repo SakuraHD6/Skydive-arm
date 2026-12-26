@@ -9,23 +9,33 @@
 <!-- downloads -->
 <script>
   (() => {
-    const models = {"piper": "../../franka_panda/web_wasm/assets/piper-pack.bin?v=926f1a1ed4ca"};
+    const models = {"panda": "../../franka_panda/web_wasm/assets/panda-pack.bin?v=7201cd336e18", "piper": "../../franka_panda/web_wasm/assets/piper-pack.bin?v=926f1a1ed4ca", "sawyer": "../../franka_panda/web_wasm/assets/sawyer-pack.bin?v=9e1fd3dcd273", "so101": "../../franka_panda/web_wasm/assets/so101-pack.bin?v=8f2492959a95", "xle": "../../franka_panda/web_wasm/assets/xle-pack.bin?v=d9832e12bbab"};
     const requested = new URLSearchParams(location.search).get('robot');
     const robot = requested === 'xle_dual' ? 'xle' :
       (requested === 'so101' || requested === 'so101_dual' ? 'so101' : 'sawyer');
-    const name = Object.hasOwn(models,robot) ? robot : Object.keys(models)[0];
-    const get = url => {
-      const request = fetch(url, {cache:'force-cache'});
+    const name = "piper";
+    const environment = '../../franka_panda/web_wasm/assets/panda-light.bin?v=14bdeda560d5';
+    // Compile and inflate during parsing, before Three.js and the controls execute.
+    const get = (url, engine = false) => {
+      const request = fetch(url, {cache:'force-cache'}).then(response => {
+        if (!response.ok) throw Error('无法加载资源 ' + response.url);
+        const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
+        if (engine && WebAssembly.compileStreaming) {
+          return WebAssembly.compileStreaming(new Response(stream, {headers:{'Content-Type':'application/wasm'}}));
+        }
+        return new Response(stream).arrayBuffer();
+      });
       request.catch(() => {}); // The console handles rejections after parsing.
       return request;
     };
-    window.armDownloads = {name, wasm: get('../../franka_panda/web_wasm/vendor/mujoco-wasm.bin?v=0a30c4a9407b'), model: get(models[name])};
+    window.armDownloads = {name, models, environment, wasm: get('../../franka_panda/web_wasm/vendor/mujoco-wasm.bin?v=0a30c4a9407b', true),
+      model: get(models[name]), light: name === 'panda' ? get(environment) : null};
     window.WOOD = '../../franka_panda/web_wasm/assets/plywood.webp?v=283e42880c5c';
   })();
 </script>
 <link rel="preload" as="image" crossorigin="anonymous" href="../../franka_panda/web_wasm/assets/plywood.webp?v=283e42880c5c">
 <!-- /downloads -->
-  <link rel="stylesheet" href="../../franka_panda/web_wasm/studio.css?v=98fbbe4e748b">
+  <link rel="stylesheet" href="../../franka_panda/web_wasm/studio.css?v=41b543176ec3">
   <link rel="stylesheet" href="../../franka_panda/web_wasm/locale.css?v=611923f2c1ba">
 </head>
 <body>
@@ -103,13 +113,13 @@
   <button class="exit-focus" id="exitFocus" hidden>退出简约模式 <kbd>Esc</kbd></button>
   <div class="busy-toast" id="busyToast" role="status">执行中…</div>
   <script src="../../franka_panda/web_wasm/locale.js?v=f5e47b86ed9e"></script>
-  <script src="../../franka_panda/web_wasm/studio.js?v=bd6b40de6109"></script>
+  <script src="../../franka_panda/web_wasm/studio.js?v=9d5b67c7f113"></script>
   <script>ArmStudio.header('piper', document.getElementById('sceneSelect'));</script>
   <script src="../../franka_panda/web_wasm/task-kit.js?v=071c3fe4f318"></script>
   <script src="../../franka_panda/web_wasm/vendor/three.min.js?v=518569adc298"></script>
   <script src="../../franka_panda/web_wasm/wrist-depth.js?v=a33e076de6fa"></script>
   <script src="../../franka_panda/web_wasm/vendor/mujoco-loader.js?v=f6afa2c73cd9"></script>
-  <script src="../../franka_panda/web_wasm/engine/start.js?v=412ef6466756"></script>
+  <script src="../../franka_panda/web_wasm/engine/start.js?v=d8b36410c22c"></script>
   <script src="engine/tasks.js?v=f23de32db557"></script>
   <script src="assets/piper-model.js?v=b1fc1d211f1f"></script>
   <script src="engine/kinematics.js?v=3bbe16d51013"></script>

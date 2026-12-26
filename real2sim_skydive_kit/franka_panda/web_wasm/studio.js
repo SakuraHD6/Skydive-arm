@@ -36,13 +36,64 @@
   };
   const additions = {sawyer:'Sawyer · 单臂', so101:'SO-101 · 单臂', so101_dual:'SO-101 · 双臂', xle_dual:'XLeRobot · 双臂'};
   for (const id of Object.keys(additions)) routes[id] = new URL('arms/?robot=' + id, studio);
+  function robotPicker(select, robot) {
+    const downloads = window.armDownloads;
+    const family = id => id.replace(/_dual$/, '');
+    let timer, pending;
+    const warmed = new Set([family(robot)]);
+    function cancel() { clearTimeout(timer); }
+    function intent(event) {
+      cancel();
+      const option = event.target;
+      if (option.tagName !== 'OPTION' || !document.body.classList.contains('ready')) return;
+      const name = family(option.value);
+      const connection = navigator.connection;
+      if (!downloads?.models?.[name] || warmed.has(name) || connection?.saveData ||
+          ['slow-2g','2g','3g'].includes(connection?.effectiveType)) return;
+      // A quick pass across the menu shouldn't fetch a row of unrelated models.
+      timer = setTimeout(async () => {
+        if (!select.matches(':open') || document.hidden) return;
+        pending?.abort();
+        const controller = pending = new AbortController();
+        const urls = [downloads.models[name]];
+        if (name === 'panda') urls.push(downloads.environment);
+        try {
+          await Promise.all(urls.map(async url => {
+            const response = await fetch(url, {cache:'force-cache', priority:'low', signal:controller.signal});
+            if (!response.ok) throw Error('prefetch');
+            await response.blob();
+          }));
+          warmed.add(name);
+        } catch { controller.abort(); } // Normal navigation retries failed or cancelled forecasts.
+      }, 160);
+    }
+    if (window.CSS?.supports('selector(select:open)') && CSS.supports('appearance: base-select')) {
+      select.addEventListener('pointerover', intent);
+      select.addEventListener('pointerout', cancel);
+      select.addEventListener('focusin', intent);
+      select.addEventListener('focusout', cancel);
+    }
+    select.value = robot;
+    select.onchange = () => {
+      cancel();
+      if (select.value === robot || !Object.hasOwn(routes, select.value)) return;
+      select.parentElement.classList.add('switching');
+      location.assign(routes[select.value]);
+    };
+    // Back/forward cache restores the outgoing option along with its old DOM.
+    window.addEventListener('pageshow', () => {
+      select.value = robot;
+      select.parentElement.classList.remove('switching');
+    });
+    window.addEventListener('pagehide', () => { cancel(); pending?.abort(); });
+  }
   function header(robot, task) {
     const dual = robot.endsWith('_dual');
     const brand = '<a class="brand" aria-label="返回仿真首页"><span class="brand-mark">' + icon('arm') + '</span><h1>Skydive</h1></a>';
     const bar = document.createElement('header');
     bar.className = 'topbar';
     bar.innerHTML = '<div class="top-inner">' + brand +
-      '<div class="selectors"><label>' + icon('arm') + '<select id="robotSelect" aria-label="选择机械臂">' +
+      '<div class="selectors"><label class="robot-picker">' + icon('arm') + '<select id="robotSelect" aria-label="选择机械臂">' +
       '<option value="panda">Franka Panda · 单臂</option><option value="panda_dual">Franka Panda · 双臂</option>' +
       '<option value="piper">Piper · 单臂</option><option value="piper_dual">Piper · 双臂</option></select>' + icon('chevron') + '</label>' +
       '<label class="task-picker">' + icon('scene') + icon('chevron') + '</label></div>' +
@@ -54,11 +105,8 @@
     bar.querySelector('.brand').href = new URL(localServer ? '/gallery/' : '../../../', studio);
     document.body.prepend(bar);
     for (const [id,label] of Object.entries(additions)) $('robotSelect').add(new Option(label,id));
-    $('robotSelect').value = robot;
     // The user can leave a scene before its model and physics engine are ready.
-    $('robotSelect').onchange = e => {
-      if (e.target.value !== robot) location.assign(routes[e.target.value]);
-    };
+    robotPicker($('robotSelect'), robot);
     document.body.classList.add(dual ? 'dual' : 'single', additions[robot] ? 'workbench' : robot.startsWith('piper') ? 'piper' : 'panda');
     document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)));
     ui.mount(bar.querySelector('nav'));
