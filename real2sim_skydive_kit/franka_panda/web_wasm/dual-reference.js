@@ -221,7 +221,7 @@
       const instruction = state.instruction || state.task?.instruction || '';
       ui.text($('taskTitle'), title);
       ui.text($('instruction'), instruction);
-      if (robot === 'piper_dual') $('successBadge').hidden = !state.task?.success;
+      $('successBadge').hidden = !state.task?.success;
       for (const side of sides) {
         const { gripperMm: width, tcp } = state[side], { slider, out, sliding } = indicators[side];
         // Both adapters expose millimetres and xyzw in the world frame for this display.

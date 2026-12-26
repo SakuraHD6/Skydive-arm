@@ -30,7 +30,23 @@
     return {id, kind:id, pos:[x, y, type.radius], ...type};
   }
 
+  // The rendered floor, collision walls and success check share the same inner faces.
+  function bin(id,x,y,width,length,color){
+    const a=width/2,b=length/2,w=.003;
+    return {id,color,pos:[x,y,0],floor:[a,b,.006],walls:[
+      [a-w,0,.041,w,b,.035],[w-a,0,.041,w,b,.035],
+      [0,b-w,.041,a-2*w,w,.035],[0,w-b,.041,a-2*w,w,.035],
+    ]};
+  }
+  const task=TaskKit.selected('piper');
   root.PiperTasks = {
+    task,
+    baskets(dual){
+      const yellow=0xeaa625,teal=0x008e8a;
+      if(!task)return [{id:'basket',color:0xdf943a,...(dual?this.dual.basket:this.basket)}];
+      return dual ? [bin('basket',.108,0,.15,.32,yellow),bin('round',.26,0,.134,.40,teal)]
+        : [bin('basket',.30,.26,.15,.11,yellow),bin('round',.30,-.29,.16,.11,teal)];
+    },
     // Leave 35 mm behind the single-arm mounting plate. Keep base coordinates unchanged.
     table: { size: [.74, .80, .03], pos: [.25, 0, -.015] },
     basket: {"pos":[0.3,0.26,0],"floor":[0.075,0.055,0.006],"walls":[[0.069,0,0.041,0.006,0.055,0.035],[-0.069,0,0.041,0.006,0.055,0.035],[0,0.049,0.041,0.075,0.006,0.035],[0,-0.049,0.041,0.075,0.006,0.035]]},

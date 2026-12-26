@@ -146,20 +146,90 @@ window.createArmView = function (sim, library, binary, canvases) {
     target.set(...preset.look);radius=preset.distance;az=preset.yaw;
     alt=preset.pitch;zoom=1;dirty=true;
   }
-  reset();
-  for (const arm of sim.arms) {
-    const color=arm.side==='R' ? orange : teal;
-    const block=frame(arm.side+'block');
-    box(block,color,[0,0,0],Array(3).fill(size*2),.003);
-    const [x,y]=arm.goalPoint, w=size*1.9;
-    const pad=box(scene,arm.side==='R' ? 0xffdfbd : 0xbde8d8,[x,y,.00025],[2*w,2*w,.0005]);
-    pad.castShadow=false;
-    for(const i of [-1,1]) for(const j of [-1,1]) {
-      box(scene,color,[x+i*w*.72,y+j*w,.00065],[w*.62,.003,.0008]);
-      box(scene,color,[x+i*w,y+j*w*.72,.00065],[.003,w*.62,.0008]);
-    }
-    cameras[arm.side+'wrist']=camera();
+  const task=sim.challenge;
+  function hoop(parent,color,position,r,tube=.0016){
+    return mesh(parent,new T.TorusGeometry(r,tube,12,64),color,position);
   }
+  function numeral(parent,n,color){
+    const c=document.createElement('canvas');c.width=c.height=128;
+    const ctx=c.getContext('2d');ctx.fillStyle='#fffaf0';ctx.textAlign='center';
+    ctx.font='bold 108px Arial';ctx.fillText(n,64,103);
+    const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
+    const ink=new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false});
+    box(parent,color,[0,0,0],[.038,.038,.038],.003);
+    for(const top of [true,false]){
+      const face=mesh(parent,new T.PlaneGeometry(.036,.036),ink,top?[0,0,.0192]:[.0192,0,0]);
+      face.rotateZ(Math.PI/2);if(!top)face.rotateX(Math.PI/2);
+      face.castShadow=false;
+    }
+  }
+  for(const arm of sim.arms)cameras[arm.side+'wrist']=camera();
+  if(task?.id==='drawer'){
+    Object.assign(preset,{look:[.47,.105,.20],distance:1.03,yaw:-.96,pitch:.50});
+    const shell=0x29495a,wood=0xe9b77c,side=0xc78a53;
+    for(const sign of [-1,1])box(scene,shell,[.56+sign*.11,.26,.084],[.016,.2,.168],.003);
+    box(scene,shell,[.56,.26,.007],[.204,.2,.014],.002);
+    box(scene,shell,[.56,.26,.16],[.236,.2,.016],.004);
+    const g=frame('drawer');
+    box(g,wood,[0,-.082,.008],[.20,.016,.104],.003);
+    box(g,wood,[0,0,-.052],[.20,.18,.016],.002);
+    box(g,side,[0,.08,0],[.18,.01,.09],.002);
+    for(const sign of [-1,1]){
+      box(g,side,[sign*.095,0,0],[.01,.16,.09],.002);
+      cylinder(g,ink,[sign*.05,-.12,0],.009,.06).rotation.x=0;
+    }
+    cylinder(g,teal,[0,-.15,0],.009,.118).rotation.set(0,0,Math.PI/2);
+    for(const sign of [-1,1])box(scene,teal,[.56+sign*.12,.035,.0004],[.004,.16,.0008]);
+  }else if(task?.id==='button'){
+    Object.assign(preset,{look:[.43,.115,.26],distance:1.05,yaw:-.66,pitch:.50});
+    box(scene,graphite,[.51,.2,.105],[.196,.196,.21],.012);
+    box(scene,0xf5bd42,[.51,.2,.201],[.198,.198,.018],.005);
+    cylinder(scene,ink,[.51,.2,.215],.052,.012);
+    const g=frame('button');
+    cylinder(g,steel,[0,0,.128],.021,.078);
+    cylinder(g,ink,[0,0,.166],.026,.016);
+    cylinder(g,0xee3e39,[0,0,.183],.043,.022);
+    hoop(g,0xffaea1,[0,0,.194],.032,.001);
+    for(const x of [-.077,.077])for(const y of [-.077,.077])cylinder(scene,steel,[.51+x,.2+y,.21],.005,.002);
+  }else if(task?.id==='push_t'){
+    Object.assign(preset,{look:[.264,.006,.064],distance:.53,yaw:-.26,pitch:1.02});
+    const g=frame('tile');
+    for(const [x,w,h] of [[0,.02,.09],[.035,.05,.02]]){
+      box(g,orange,[x,0,0],[w,h,.03],.002);
+      box(scene,teal,[.35+x,.006,.0004],[w+.004,h+.004,.0008]);
+      box(scene,0xbce9df,[.35+x,.006,.0009],[w,h,.0004]);
+    }
+    hoop(scene,ink,task.home[0].toArray(),.023,.001);
+  }else if(task?.id==='reach_dual'){
+    for(const [i,p] of task.targets.entries()){
+      const color=i?orange:teal;
+      hoop(scene,color,p.toArray(),.021,.002);
+      hoop(scene,color,[p.x,p.y,.001],.021);
+      hoop(scene,color,p.toArray(),.021,.001).rotation.y=Math.PI/2;
+      mesh(scene,new T.SphereGeometry(.005,20,14),color,p.toArray());
+    }
+  }else if(task?.id==='digits'){
+    Object.assign(preset,{look:[.329,0,.089],distance:.65,yaw:0,pitch:.87});
+    for(const [name,n,y,color] of [['Lblock',8,-.052,teal],['middle',5,0,0x536a90],['Rblock',2,.052,orange]]){
+      numeral(frame(name),n,color);
+      box(scene,ink,[.377,y,.0004],[.05,.05,.0008]);
+      box(scene,0xe2e9ec,[.377,y,.0009],[.046,.046,.0005]);
+    }
+  }else{
+    for (const arm of sim.arms) {
+      const color=arm.side==='R' ? orange : teal;
+      const block=frame(arm.side+'block');
+      box(block,color,[0,0,0],Array(3).fill(size*2),.003);
+      const [x,y]=arm.goalPoint, w=size*1.9;
+      const pad=box(scene,arm.side==='R' ? 0xffdfbd : 0xbde8d8,[x,y,.00025],[2*w,2*w,.0005]);
+      pad.castShadow=false;
+      for(const i of [-1,1]) for(const j of [-1,1]) {
+        box(scene,color,[x+i*w*.72,y+j*w,.00065],[w*.62,.003,.0008]);
+        box(scene,color,[x+i*w,y+j*w*.72,.00065],[.003,w*.62,.0008]);
+      }
+    }
+  }
+  reset();
   if (xle) {
     const head=cameras.head=camera();head.up.set(0,0,1);
     head.position.copy(sim.position(sim.body('head_tilt_link'))).add(new V(.031,0,-.014));

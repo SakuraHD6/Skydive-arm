@@ -41,7 +41,14 @@
     if (document.activeElement !== $('gripperRange')) $('gripperRange').value = s.gripperMm;
     $('successBadge').hidden = !s.task.success;
   }
-  $('sceneSelect').onchange = () => run(() => sim.reset(), '重置场景');
+  for(const task of TaskKit.available('piper'))$('sceneSelect').add(new Option(task.title,task.id));
+  $('sceneSelect').value=PiperTasks.task?.id||'fruit';
+  if(PiperTasks.task){
+    ui.text($('taskTitle'),PiperTasks.task.title);
+    ui.text($('instruction'),PiperTasks.task.instruction);
+  }
+  ui.refresh($('sceneSelect'));
+  $('sceneSelect').onchange=()=>TaskKit.switchTo($('sceneSelect').value);
   for (const key of ['mm', 'deg']) {
     const steps = document.querySelectorAll('[data-' + key + ']');
     for (const step of steps) step.onclick = () => {

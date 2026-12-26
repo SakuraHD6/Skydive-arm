@@ -19,7 +19,7 @@ const { chromium } = require('playwright');
     await page.goto(process.env.PANDA_URL || 'http://127.0.0.1:8770/');
     await page.waitForFunction(() => window.panda?.getState().sceneId === 'block', { timeout: 60000 });
     await page.waitForTimeout(500);
-    const expected = ['spatial03', 'spatial06', 'block', 'can', 'ring'];
+    const expected = ['spatial03', 'spatial06', 'block', 'can', 'ring', 'flip_cup'];
     assert.deepEqual(await page.evaluate(() => panda.listScenes().map((t) => t.id)), expected);
     for (const id of expected) {
       await page.click('#taskChoice');

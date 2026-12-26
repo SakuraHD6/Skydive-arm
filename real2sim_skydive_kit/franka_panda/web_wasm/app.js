@@ -81,7 +81,7 @@
     });
     $('gripperWidth').textContent = `${s.gripperMm.toFixed(1)} mm`;
     if (document.activeElement !== $('gripperRange')) $('gripperRange').value = s.gripperMm;
-    ui.text($('goalError'), s.task ? `${s.task.goalErrorMm.toFixed(1)} mm` : '观察两路画面');
+    ui.text($('goalError'), s.task?.tiltDeg != null ? s.task.tiltDeg.toFixed(1) + '°' : s.task ? `${s.task.goalErrorMm.toFixed(1)} mm` : '观察两路画面');
     $('successBadge').hidden = !s.task?.success;
     $('taskChoice').classList.toggle('task-done', !!s.task?.success);
     $('sceneSelect').value = s.sceneId;

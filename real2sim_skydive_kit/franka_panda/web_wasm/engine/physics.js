@@ -317,11 +317,31 @@
         right = clamp(q[8], 0, 0.04);
       return { joints, left, right, width: clamp((left + right) * 1000, 0, 80) };
     };
+    let settled;
+    const cup = objects.find(o => o.id === 'flip_cup')?.index;
+    // Start beside the cup, with the wrist axis horizontal and room to roll in both directions.
+    const grasp = cup == null ? null : K.ik(K.home, {
+      p: [.5, .05, .06], q: [.5,-.5,-.5,-.5],
+    });
+    if (grasp && !grasp.ok) throw new RangeError('逆运动学未收敛，请减小增量或调整姿态');
+    const ready = grasp?.q ?? K.home;
+    function cupStatus() {
+      const up = Math.min(1, Math.max(-1, data.xmat[9 * cup + 8]));
+      const tiltDeg = Math.acos(up) * 180 / Math.PI;
+      const base = data.xpos[3 * cup + 2];
+      const valid = tiltDeg <= 5 && Math.abs(base) < .002 && read().width > 68 &&
+        TaskKit.still(data, model, cup) && TaskKit.touching(data, model, cup, 0) &&
+        ['left','right'].every(name => !TaskKit.touching(data, model, cup,
+          mj.mj_name2id(model, mj.mjtObj.mjOBJ_BODY.value, name)));
+      return { success: settled(data.time, valid), tiltDeg: Math.round(tiltDeg * 10) / 10,
+        goalErrorMm: Math.round(Math.abs(base) * 10000) / 10 };
+    }
     function reset() {
+      settled = TaskKit.dwell(.35);
       reference = null;
       velocity.fill(0);
       mj.mj_resetData(model, data);
-      const home = [...K.home, 0.04, 0.04];
+      const home = [...ready, 0.04, 0.04];
       data.qpos.set(home);
       data.ctrl.set(home);
       mj.mj_forward(model, data);
@@ -395,6 +415,7 @@
       reset,
       dispose,
       objectPosition,
+      cupStatus,
       dt,
       live,
       stop,

@@ -4,11 +4,14 @@
 const K=root.PiperKinematics,T=root.PiperTasks;
 root.createPiperSimulation=function(mj,dual=false,onState=()=>{}){
  const physics=root.buildPiperPhysics(mj,dual),view=root.PiperViewport(dual),sides=dual?['left','right']:['single'];let active=dual?'left':'single',count=0;
+ const bins=T.baskets(dual);
+ const sorting=T.task?.id==='sort';
+ const sceneId=sorting?'sort':dual?'fruit_dual':'fruit';
  const tray = dual ? T.dual.basket : T.basket;
  const fruits = dual ? T.dual.fruits : T.fruits;
  const [wallX,,wallZ,thickX,,halfZ] = tray.walls[0];
  const [,wallY,,,thickY] = tray.walls[2];
- const instruction = dual ? '将两侧的水果放入中间的收纳盒' : '将三个水果放入收纳篮';
+ const instruction = sorting ? T.task.instruction : dual ? '将两侧的水果放入中间的收纳盒' : '将三个水果放入收纳篮';
  const layout = dual ? T.dualLayout() : null;
  let reported = '';
  function progress(n, total) { return { inBasket: n, total, success: n === total, instruction }; }
@@ -16,6 +19,7 @@ root.createPiperSimulation=function(mj,dual=false,onState=()=>{}){
    const prefix = dual ? (side === 'left' ? 'L_' : 'R_') : '';
    const [bx, by, bz] = tray.pos;
    const inside = fruits.filter(fruit => {
+     if(sorting)return physics.contained(prefix+fruit.id,bins[fruit.kind==='banana'?0:1]);
      const pos = physics.objectPosition(prefix + fruit.id);
      if (!pos) return false;
      const [x, y, z] = pos;
@@ -35,7 +39,7 @@ root.createPiperSimulation=function(mj,dual=false,onState=()=>{}){
      tcp.quaternion = [x,y,z,w];
    }
    return { jointsDeg: s.joints.map(v=>v*180/Math.PI), jointLimitsDeg: K.limits.map(l=>l.map(v=>v*180/Math.PI)),
-     tcp, gripperMm: s.width, sceneId: dual ? 'fruit_dual' : 'fruit', task: taskState(side) };
+     tcp, gripperMm: s.width, sceneId, task: taskState(side) };
  }
  function syncView() {
    view.update(Object.fromEntries(sides.map(s=>[s,physics.readArm(s).model])));
@@ -71,6 +75,6 @@ root.createPiperSimulation=function(mj,dual=false,onState=()=>{}){
  function objectPosition(id){return physics.objectPosition(id);}
  function loop(){physics.live(document.hidden?0:4);refresh();requestAnimationFrame(loop);}
  refresh();requestAnimationFrame(loop);
- return{getState,view,captureDepth,setJoints,moveEE,checkEE:(side,delta,frame)=>{planEE(side,delta,frame);},moveTo,setGripper,reset,hold,selectArm(side){if(!sides.includes(side))throw new Error('未知机械臂');active=side;return state(side);},listScenes(){return[{id:dual?'fruit_dual':'fruit',title:dual?'双臂水果入篮':'水果入篮'}];},objectPosition,physics,view};
+ return{getState,view,captureDepth,setJoints,moveEE,checkEE:(side,delta,frame)=>{planEE(side,delta,frame);},moveTo,setGripper,reset,hold,selectArm(side){if(!sides.includes(side))throw new Error('未知机械臂');active=side;return state(side);},listScenes(){return[{id:dual?'fruit_dual':'fruit',title:dual?'双臂水果入盒':'水果入篮'},...TaskKit.available(dual?'piper_dual':'piper')];},objectPosition,physics,view};
 };
 })(typeof window==='undefined'?globalThis:window);
