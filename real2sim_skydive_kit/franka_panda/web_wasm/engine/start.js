@@ -3,23 +3,26 @@
 (() => {
   'use strict';
   const {name, wasm, model, light} = window.armDownloads;
-  const binary = (response, type = 'application/octet-stream') => {
-    if (!response.ok) throw Error('无法加载资源 ' + response.url);
-    return new Response(response.body.pipeThrough(new DecompressionStream('gzip')), {
-      headers: {'Content-Type': type},
-    });
-  };
+  // Keep just the URL manifest after handing the large buffers to the decoder.
+  delete window.armDownloads.wasm;
+  delete window.armDownloads.model;
+  delete window.armDownloads.light;
+  // Previously cached shells pass compressed responses instead of prepared data.
+  async function prepared(request) {
+    const value = await request;
+    if (!(value instanceof Response)) return value;
+    if (!value.ok) throw Error('无法加载资源 ' + value.url);
+    return new Response(value.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }
   async function engine() {
-    const response = binary(await wasm, 'application/wasm');
-    if (!WebAssembly.instantiateStreaming) {
-      return loadMujoco({wasmBinary: new Uint8Array(await response.arrayBuffer())});
-    }
+    const module = await prepared(wasm);
+    if (module instanceof ArrayBuffer) return loadMujoco({wasmBinary: new Uint8Array(module)});
     // Emscripten only supplies a success callback. Forward asynchronous
     // errors as well so a bad download cannot leave the console waiting.
     return new Promise((resolve, reject) => {
       loadMujoco({instantiateWasm(imports, ready) {
-        WebAssembly.instantiateStreaming(response, imports)
-          .then(({instance, module}) => ready(instance, module)).catch(reject);
+        WebAssembly.instantiate(module, imports)
+          .then(instance => ready(instance, module)).catch(reject);
         return {};
       }}).then(resolve, reject);
     });
@@ -56,7 +59,7 @@
     return result;
   }
   async function geometry() {
-    const data = await binary(await model).arrayBuffer();
+    const data = await prepared(model);
     const length = new DataView(data).getUint32(0,true);
     const info = JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,length)));
     const bytes = new Uint8Array(data,4+length);
@@ -76,7 +79,7 @@
   }
   async function lighting() {
     if (!light) return;
-    const bytes = await binary(await light).arrayBuffer();
+    const bytes = await prepared(light);
     if (bytes.byteLength !== 768*1024*8) throw Error('环境光贴图尺寸错误');
     const T = THREE, map = new T.DataTexture(new Uint16Array(bytes),768,1024,T.RGBAFormat,T.HalfFloatType);
     map.mapping = T.CubeUVReflectionMapping;

@@ -33,23 +33,33 @@ Third-party notices are in ../licenses/.
 <!-- downloads -->
 <script>
   (() => {
-    const models = {"panda": "../assets/panda-pack.bin?v=7201cd336e18"};
+    const models = {"panda": "../assets/panda-pack.bin?v=7201cd336e18", "piper": "../assets/piper-pack.bin?v=926f1a1ed4ca", "sawyer": "../assets/sawyer-pack.bin?v=9e1fd3dcd273", "so101": "../assets/so101-pack.bin?v=8f2492959a95", "xle": "../assets/xle-pack.bin?v=d9832e12bbab"};
     const requested = new URLSearchParams(location.search).get('robot');
     const robot = requested === 'xle_dual' ? 'xle' :
       (requested === 'so101' || requested === 'so101_dual' ? 'so101' : 'sawyer');
-    const name = Object.hasOwn(models,robot) ? robot : Object.keys(models)[0];
-    const get = url => {
-      const request = fetch(url, {cache:'force-cache'});
+    const name = "panda";
+    const environment = '../assets/panda-light.bin?v=14bdeda560d5';
+    // Compile and inflate during parsing, before Three.js and the controls execute.
+    const get = (url, engine = false) => {
+      const request = fetch(url, {cache:'force-cache'}).then(response => {
+        if (!response.ok) throw Error('无法加载资源 ' + response.url);
+        const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
+        if (engine && WebAssembly.compileStreaming) {
+          return WebAssembly.compileStreaming(new Response(stream, {headers:{'Content-Type':'application/wasm'}}));
+        }
+        return new Response(stream).arrayBuffer();
+      });
       request.catch(() => {}); // The console handles rejections after parsing.
       return request;
     };
-    window.armDownloads = {name, wasm: get('../vendor/mujoco-wasm.bin?v=0a30c4a9407b'), model: get(models[name]), light: get("../assets/panda-light.bin?v=14bdeda560d5")};
+    window.armDownloads = {name, models, environment, wasm: get('../vendor/mujoco-wasm.bin?v=0a30c4a9407b', true),
+      model: get(models[name]), light: name === 'panda' ? get(environment) : null};
     window.WOOD = '../assets/plywood.webp?v=283e42880c5c';
   })();
 </script>
 <link rel="preload" as="image" crossorigin="anonymous" href="../assets/plywood.webp?v=283e42880c5c">
 <!-- /downloads -->
-<link rel="stylesheet" href="../studio.css?v=98fbbe4e748b" />
+<link rel="stylesheet" href="../studio.css?v=41b543176ec3" />
   <link rel="stylesheet" href="../locale.css?v=611923f2c1ba">
 </head>
 <body>
@@ -165,20 +175,21 @@ Third-party notices are in ../licenses/.
     </main>
     <aside id="busy" role="status">正在加载双臂仿真…</aside>
 <div id="message" role="alert" hidden></div>
+<script src="../locale.js?v=f5e47b86ed9e"></script>
+<script src="../studio.js?v=9d5b67c7f113"></script>
+<script>ArmStudio.header('panda_dual', document.getElementById('task'));</script>
 <script src="../task-kit.js?v=071c3fe4f318"></script>
   <script src="../vendor/three.min.js?v=518569adc298"></script>
 <script src="../wrist-depth.js?v=a33e076de6fa"></script>
 <script src="../vendor/mujoco-loader.js?v=f6afa2c73cd9"></script>
-<script src="../engine/start.js?v=412ef6466756"></script>
+<script src="../engine/start.js?v=d8b36410c22c"></script>
 <script src="engine/kinematics.js?v=04041473e9c6"></script>
 <script src="engine/robot-shapes.js?v=0d633210d679"></script>
 <script src="engine/physics.js?v=2d14e21553c7"></script>
 <script src="engine/tasks.js?v=93665ffa5c26"></script>
 <script src="engine/view.js?v=41cad4ee7db3"></script>
 <script src="engine/simulation.js?v=77cf2f8811e8"></script>
-<script src="../locale.js?v=f5e47b86ed9e"></script>
-<script src="../studio.js?v=bd6b40de6109"></script>
-<script src="../dual-reference.js?v=33bf973a6dac"></script>
+<script src="../dual-reference.js?v=7d0cb329c495"></script>
 <script src="shell.js?v=a4d2dd09f6c7"></script>
 </body>
 </html>

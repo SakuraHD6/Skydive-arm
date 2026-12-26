@@ -17,7 +17,7 @@ async function decode(name) {
     model: new Response(read('assets/' + name + '-pack.bin'))}};
   // Exercise the non-streaming fallback without running a physics simulation.
   vm.runInNewContext(read('engine/start.js').toString(), {
-    window, Response, DecompressionStream, TextDecoder, WebAssembly: {},
+    window, ArrayBuffer, Response, DecompressionStream, TextDecoder, WebAssembly: {},
     loadMujoco({wasmBinary}) { assert(Buffer.from(wasmBinary).equals(zlib.gunzipSync(wasm))); },
   });
   await window.loadPhysicsEngine();

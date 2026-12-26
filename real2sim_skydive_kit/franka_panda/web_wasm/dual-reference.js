@@ -12,7 +12,7 @@
     let api, linked = false, frame = 'world', timer;
     const main = document.querySelector('main');
     main.classList.add('studio');
-    ArmStudio.header(robot, $('task'));
+    if (!$('robotSelect')) ArmStudio.header(robot, $('task'));
     main.querySelector('.scene-tools .task').remove();
     const tools = main.querySelector('.scene-tools');
     main.insertAdjacentHTML('afterbegin',

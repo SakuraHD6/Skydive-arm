@@ -55,11 +55,10 @@ def startup(path: Path) -> str:
     # All first-party pages resolve the same immutable asset URLs, including
     # the Jetson aliases. Start only the selected model during HTML parsing.
     base = Path(os.path.relpath(PANDA, path.parent)).as_posix() + '/'
-    names = ['piper'] if path.parent == PIPER else (['sawyer','so101','xle'] if path.parent.name == 'arms' else ['panda'])
+    family = 'piper' if path.parent == PIPER else ('arms' if path.parent.name == 'arms' else 'panda')
     def asset(file):
         return base + file + '?v=' + version(PANDA / file)
-    models = {key: asset('assets/'+key+'-pack.bin') for key in names}
-    light = ", light: get(" + json.dumps(asset('assets/panda-light.bin')) + ")" if names == ['panda'] else ''
+    models = {key: asset('assets/'+key+'-pack.bin') for key in ('panda','piper','sawyer','so101','xle')}
     return f"""<!-- downloads -->
 <script>
   (() => {{
@@ -67,13 +66,23 @@ def startup(path: Path) -> str:
     const requested = new URLSearchParams(location.search).get('robot');
     const robot = requested === 'xle_dual' ? 'xle' :
       (requested === 'so101' || requested === 'so101_dual' ? 'so101' : 'sawyer');
-    const name = Object.hasOwn(models,robot) ? robot : Object.keys(models)[0];
-    const get = url => {{
-      const request = fetch(url, {{cache:'force-cache'}});
+    const name = {'robot' if family == 'arms' else json.dumps(family)};
+    const environment = '{asset('assets/panda-light.bin')}';
+    // Compile and inflate during parsing, before Three.js and the controls execute.
+    const get = (url, engine = false) => {{
+      const request = fetch(url, {{cache:'force-cache'}}).then(response => {{
+        if (!response.ok) throw Error('无法加载资源 ' + response.url);
+        const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
+        if (engine && WebAssembly.compileStreaming) {{
+          return WebAssembly.compileStreaming(new Response(stream, {{headers:{{'Content-Type':'application/wasm'}}}}));
+        }}
+        return new Response(stream).arrayBuffer();
+      }});
       request.catch(() => {{}}); // The console handles rejections after parsing.
       return request;
     }};
-    window.armDownloads = {{name, wasm: get('{asset('vendor/mujoco-wasm.bin')}'), model: get(models[name]){light}}};
+    window.armDownloads = {{name, models, environment, wasm: get('{asset('vendor/mujoco-wasm.bin')}', true),
+      model: get(models[name]), light: name === 'panda' ? get(environment) : null}};
     window.WOOD = '{asset('assets/plywood.webp')}';
   }})();
 </script>
