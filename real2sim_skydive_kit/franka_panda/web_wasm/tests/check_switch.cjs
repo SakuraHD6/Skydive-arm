@@ -15,6 +15,13 @@ const [gallery, proxy] = process.argv.slice(2);
     await page.goto(gallery, {waitUntil:'domcontentloaded'});
     const routes = await page.locator('a.card').evaluateAll(els => els.map(el => el.href));
     const picker = page.locator('#robotSelect');
+    // The browser may classify a slow proxy as 3G. Exercise each policy
+    // explicitly without intercepting requests or disabling the HTTP cache.
+    async function connection(effectiveType, saveData) {
+      await page.evaluate(value => {
+        Object.defineProperty(navigator, 'connection', {value, configurable:true});
+      }, {effectiveType, saveData});
+    }
     async function ready(robot) {
       await page.locator('body.ready').waitFor();
       assert.equal(await picker.inputValue(), robot);
@@ -24,12 +31,13 @@ const [gallery, proxy] = process.argv.slice(2);
     await ready('piper');
     const enhanced = await picker.evaluate(el => getComputedStyle(el).appearance === 'base-select');
     if (enhanced) {
+      await connection('4g', false);
       await picker.click();
       const option = id => picker.locator('option[value="'+id+'"]');
       await option('piper_dual').hover();
       await page.waitForTimeout(270);
       assert.equal(packs.length, 1, 'No download for a different layout of the same arm');
-      const warmed = page.waitForResponse(r => r.url().includes('so101-pack.bin?'), {timeout:12000});
+      const warmed = page.waitForResponse(r => r.url().includes('so101-pack.bin?'));
       await option('so101').hover();
       const response = await warmed;
       assert(response.ok());
@@ -53,15 +61,19 @@ const [gallery, proxy] = process.argv.slice(2);
     await ready('piper');
     assert.equal(await page.locator('.robot-picker.switching').count(), 0);
     console.log('PASS switch and back, restored correct model');
-    if (enhanced) {
+    if (enhanced) for (const [type, save] of [['4g', true], ['3g', false]]) {
       const count = packs.length;
-      await page.evaluate(() => { Object.defineProperty(navigator,'connection',{value:{saveData:true}}); });
+      await connection(type, save);
       await picker.click();
       await picker.locator('option[value=xle_dual]').hover();
       await page.waitForTimeout(400);
       await page.keyboard.press('Escape');
       assert.equal(packs.length, count);
-      console.log('PASS no unrelated download in data saving mode');
+      console.log('PASS no prefetch on', save ? 'data saver' : type);
     }
+    await picker.selectOption('xle_dual');
+    await page.waitForURL(routes[1]);
+    await ready('xle_dual');
+    console.log('PASS direct selection with prefetch disabled');
   } finally {await browser.close();}
 })().catch(e => {console.error(e);process.exitCode=1;});

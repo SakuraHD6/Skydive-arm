@@ -26,7 +26,8 @@ const choices={sawyer:['drawer','button'],so101:['push_t'],so101_dual:['reach_du
         const label=robot+'-'+id;
         assert((await select.locator('option').evaluateAll(opts=>opts.map(o=>o.value))).includes(id),label);
         await select.selectOption(id);
-        await page.waitForFunction(id=>document.body.classList.contains('ready') &&
+        // A task can navigate to a new document before its body has been parsed.
+        await page.waitForFunction(id=>document.body?.classList.contains('ready') &&
           (window.armLab?.sim.challenge?.id || (window.panda||window.skydive||window.piper)?.getState().sceneId)===id,id);
         assert.equal(await select.inputValue(),id);
         assert(await page.locator('#successBadge').isHidden());
