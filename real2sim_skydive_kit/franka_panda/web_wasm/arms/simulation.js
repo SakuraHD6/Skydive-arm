@@ -1,6 +1,7 @@
 /* Position servos, free blocks and two independent sets of joint targets. */
 'use strict';
-window.createArmSimulation = function (mj, xml, config) {
+window.createArmSimulation = function (mj, xml, config, task = null) {
+  xml=WorkbenchTasks.prepare(xml,task);
   const model = mj.MjModel.from_xml_string(xml);
   const data = new mj.MjData(model), test = new mj.MjData(model);
   const T = THREE, V = T.Vector3;
@@ -24,7 +25,7 @@ window.createArmSimulation = function (mj, xml, config) {
       return {g,bodyId:model.geom_bodyid[g],size:model.geom_size.slice(g*3,g*3+3),
         pos:model.geom_pos.slice(g*3,g*3+3),quat:new T.Quaternion(x,y,z,w)};
     });
-    return {...arm, fingers, goalPoint, handId:body(spec.hand), block:body(spec.side + 'block'),
+    return {...arm, fingers, goalPoint, handId:body(spec.hand), block:!task || task.id==='digits' ? body(spec.side+'block') : null,
       drives:names.map(name => id('ACTUATOR', name)),
       addr:names.map(name => model.jnt_qposadr[id('JOINT', name)])};
   });
@@ -42,7 +43,11 @@ window.createArmSimulation = function (mj, xml, config) {
     });
     return faces[1]-faces[0];
   }
-  const success = () => arms.every(a => {
+  const challenge = task && WorkbenchTasks.create(task,{
+    arms,robot:config.robot,tcp,position,rotation,body,gap,clock:()=>data.time,
+    contact:(x,y)=>TaskKit.touching(data,model,x,y)
+  });
+  const success = () => challenge ? challenge.done : arms.every(a => {
     const p = position(a.block);
     return Math.abs(p.z-config.size)<.002 && Math.hypot(p.x-a.goalPoint[0], p.y-a.goalPoint[1])<config.size*.85;
   });
@@ -99,7 +104,7 @@ window.createArmSimulation = function (mj, xml, config) {
     }
     return false;
   }
-  let sequence = [], remaining = 0;
+  let sequence = [], remaining = 0, script=null;
   function move(a, goal, duration) {
     const start = current(a);
     // A smoothstep ramp peaks at 1.5 times its average speed.
@@ -128,7 +133,7 @@ window.createArmSimulation = function (mj, xml, config) {
     if(a.motion)a.motion.start.splice(0,n,...a.goal.slice(0,n));
   }
   function hold() {
-    sequence=[]; remaining=0;
+    sequence=[]; remaining=0;script=null;
     for (const a of arms) { a.motion=null; a.goal=current(a); }
   }
   function reset() {
@@ -138,14 +143,21 @@ window.createArmSimulation = function (mj, xml, config) {
       a.goal.forEach((v,j) => { data.qpos[a.addr[j]]=data.ctrl[a.drives[j]]=v; });
     }
     mj.mj_forward(model,data);
+    challenge?.reset();
   }
   function demo() {
     reset();
+    if(challenge && challenge.id!=='digits'){script=challenge.demo({jog,grip});return;}
     sequence=[['ready',false,220],['pick',false,840],['pick',true,350],['ready',true,740],
               ['carry',true,980],['place',true,720],['place',false,350],['carry',false,700],['ready',false,900]];
   }
   function advance(steps) {
     for (let i=0;i<steps;i++) {
+      if (remaining===0 && script) {
+        const step=script.next();
+        if(step.done)script=null;
+        else remaining=step.value;
+      }
       if (remaining===0 && sequence.length) {
         const [pose,close,ms]=sequence.shift();
         for (const a of arms) move(a, a.poses[pose].concat(close ? a.closed : a.opened),ms);
@@ -159,10 +171,11 @@ window.createArmSimulation = function (mj, xml, config) {
         if (t>=1) a.motion=null;
       }
       mj.mj_step(model,data);
+      if(challenge)challenge.tick();
       if (remaining>0) remaining--;
     }
   }
   reset();
-  return {config, arms, position, rotation, body, tcp, values, gap, success, reset, jog, joint, stopJog, grip, setOpening, hold, demo, advance,
-    get playing(){return !!(remaining || sequence.length);}, get contacts(){return data.ncon;}};
+  return {config, challenge, arms, position, rotation, body, tcp, values, gap, success, reset, jog, joint, stopJog, grip, setOpening, hold, demo, advance,
+    get playing(){return !!(script || remaining || sequence.length);}, get contacts(){return data.ncon;}};
 };

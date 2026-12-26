@@ -672,7 +672,22 @@
         rigid(disc, 'stack_disc_' + i, [0.125, 0.091, 0.066, 0.053][i], parts);
       }
     }
+    function flipCup() {
+      // Body origin at the outside of the base. Local +Z points to the open rim.
+      item.rotation.x = PI;
+      const glaze = surface(0x13857f, 0.24, 0.04, { side: T.DoubleSide });
+      ceramic(item, glaze, [[0,0],[29,0],[32,2],[32,106],[31,108],[29,108],
+        [28,106],[28,9],[26,6],[0,6]], 0, 0);
+      const trim = surface(0xe6b86b, 0.22, 0.35);
+      torus(item, trim, 0.030, 0.002, 0.106);
+      for (const z of [0.012,0.017]) torus(item, ivory, 0.0315, 0.001, z);
+      const walls = annulus(16, [[.028,.006],[.032,.006],[.032,.108],[.028,.108]]);
+      rigid(item, 'flip_cup', .109, [{ ...drum(.032, .006), weight: 4 }, ...walls], .76);
+    }
     switch (config.id) {
+      case 'flip_cup':
+        flipCup();
+        break;
       case 'block':
         blocks();
         break;

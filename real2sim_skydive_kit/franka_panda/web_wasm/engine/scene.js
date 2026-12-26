@@ -397,8 +397,9 @@
     const wrist = new T.PerspectiveCamera(84, 1, 0.004, 10);
     const sensor = window.createWristDepth(renderer, scene, wrist, 'single', secondary, () => { dirty = true; });
     let yaw, elevation, distance, center;
+    const sideGrip = () => objects.some(p => p.id === 'flip_cup');
     function resetView() {
-      yaw = -1.018;
+      yaw = sideGrip() ? .56 : -1.018;
       elevation = 0.445;
       distance = 1.711;
       center = vec(0.345, 0.01, 0.314);
@@ -423,7 +424,8 @@
       const hand = arm.hand;
       const point = (x, y, z) => vec(x, y, z).applyQuaternion(hand.quaternion).add(hand.position);
       wrist.position.copy(point(-0.052, 0, 0.052));
-      wrist.up.copy(vec(1, 0, 0).applyQuaternion(hand.quaternion));
+      // The horizontal setup starts with local X pointing down. Keep RGB and depth aligned.
+      wrist.up.copy(vec(sideGrip() ? -1 : 1, 0, 0).applyQuaternion(hand.quaternion));
       wrist.lookAt(point(0, 0, 0.149));
       for (const { node, shade } of objects) {
         const { x, y, z } = node.position;

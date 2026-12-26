@@ -31,7 +31,20 @@ function buildTable(scene,dual){
   for(const sx of[-1,1])for(const sy of[-1,1]){const bolt=makeMesh(new T.CylinderGeometry(.005,.005,.003,16),steel);bolt.position.set(bx+sx*.065,y+sy*.065,.009);scene.add(bolt);}
  }
 }
-function basketMeshes(scene,dual){const nodes={},b=dual?Tasks.dualLayout().basket:Tasks.basket,mat=new T.MeshStandardMaterial({color:0xdf943a,roughness:.52});const g=new T.Group(),floor=makeMesh(new T.BoxGeometry(...b.floor.map(v=>v*2)),mat);floor.position.set(0,0,.006);g.add(floor);for(const w of b.walls){const m=makeMesh(new T.BoxGeometry(...w.slice(3).map(v=>v*2)),mat);m.position.fromArray(w.slice(0,3));g.add(m);}g.position.fromArray(b.pos);scene.add(g);nodes.basket=g;return nodes;}
+function basketMeshes(scene,dual){
+ const nodes={};
+ for(const b of Tasks.baskets(dual)){
+   const mat=new T.MeshStandardMaterial({color:b.color,roughness:.52});
+   const g=new T.Group(),floor=makeMesh(new T.BoxGeometry(...b.floor.map(v=>v*2)),mat);
+   floor.position.set(0,0,.006);g.add(floor);
+   for(const w of b.walls){
+     const m=makeMesh(new T.BoxGeometry(...w.slice(3).map(v=>v*2)),mat);
+     m.position.fromArray(w.slice(0,3));g.add(m);
+   }
+   g.position.fromArray(b.pos);scene.add(g);nodes[b.id]=g;
+ }
+ return nodes;
+}
 root.PiperViewport=function(dual){
  const isJetsonBrowser=/Linux aarch64|Linux armv/i.test(navigator.userAgent)||new URLSearchParams(location.search).get('quality')==='orin';
  const pixelBudget=isJetsonBrowser?1350000:2400000,shadowSize=isJetsonBrowser?1024:2048;
@@ -65,6 +78,11 @@ root.PiperViewport=function(dual){
    dual: {yaw:-149*Math.PI/180, elev:40*Math.PI/180, min:1.63, fit:1.40, center:[.01,0,.098]},
    single: {yaw:-54*Math.PI/180, elev:32*Math.PI/180, min:1.26, fit:1.24, center:[.22,.03,.17]},
  };
+ // Look between the bases so both sorting bins remain visible when the arms are at rest.
+ if (Tasks.task?.id === 'sort') {
+   VIEW.dual = {yaw:-Math.PI, elev:51*Math.PI/180, min:1.64, fit:1.48, center:[.035,0,.102]};
+   VIEW.single = {yaw:-38*Math.PI/180, elev:37*Math.PI/180, min:1.41, fit:1.27, center:[.23,0,.16]};
+ }
  const currentView=()=>VIEW[dual?'dual':'single'];
  const orbit=new T.PerspectiveCamera(33,1,.015,20),wrist=new T.PerspectiveCamera(84,1,.004,8),rightWrist=new T.PerspectiveCamera(84,1,.004,8);let focused=dual?'left':'single';let yaw=currentView().yaw,elev=currentView().elev,distance=1,center=v(currentView().center),swapped=false,dirty=true; function pose(node,state){node.position.fromArray(state.p);node.quaternion.copy(q(state.q));}
  const cameras=dual?[[wrist,'left',secondary],[rightWrist,'right',rightSecondary]]:[[wrist,'single',secondary]];

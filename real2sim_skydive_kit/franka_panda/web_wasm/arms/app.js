@@ -6,13 +6,19 @@
   const key=Object.hasOwn(ArmStudio.additions,requested)?requested:'sawyer';
   const dual=key.endsWith('_dual'), xle=key==='xle_dual';
   ArmStudio.header(key,$('sceneSelect'));
+  const task=TaskKit.selected(key);
+  const picker=$('sceneSelect');
+  for(const t of TaskKit.available(key))picker.add(new Option(t.title,t.id));
+  picker.value=task?.id||'block';
+  picker.onchange=()=>TaskKit.switchTo(picker.value);
+  ui.refresh(picker);
   const title=ArmStudio.additions[key];
   ui.text(document.querySelector('title'), 'Skydive · '+title);
   ui.text($('instruction'), (xle?'底盘已固定。':'')+(dual?'左右臂分别将积木放到同色标记内。':'夹起积木，放到桌面的绿色标记内。'));
   ui.text($('loading'), '正在加载 '+title+'…');
   const status=text=>{ui.text($('lastAction'), text);};
   const feeds=document.querySelector('.feeds');
-  const slot2=key==='sawyer' && new URLSearchParams(location.search).get('slot')==='2';
+  const slot2=!task && key==='sawyer' && new URLSearchParams(location.search).get('slot')==='2';
   const modelKey=slot2?'sawyer_slot2':key;
   const version=new URL(document.currentScript.src).search;
   for (const side of dual?['left','right']:['left']) {
@@ -21,7 +27,7 @@
       '<svg viewBox="0 0 24 24"><path d="M3 8h18l-4-4M21 16H3l4 4"/></svg></button></div>');
   }
   if(!dual) {
-    const rows=['夹爪','积木','目标'].map(name=>'<tr><td>'+name+'</td><td></td><td></td><td></td></tr>');
+    const rows=['夹爪',({button:'按钮',drawer:'把手',push_t:'方块'})[task?.id]||'积木','目标'].map(name=>'<tr><td>'+name+'</td><td></td><td></td><td></td></tr>');
     feeds.insertAdjacentHTML('beforeend','<section class="telemetry panel"><h2>'+ArmStudio.icon('target')+
       '工作台坐标 <small>mm</small></h2><table><thead><tr><th>位置</th><th>X</th><th>Y</th><th>Z</th></tr></thead>'+
       '<tbody>'+rows.join('')+'</tbody></table></section>');
@@ -45,7 +51,7 @@
       resource(modelKey+'.scene.json','json'),resource(base+'.json','json'),resource(base+'.bin','arrayBuffer')]);
   }
   const [mj,xml,config,library,bytes]=await loadScene();
-  if (config.slot) {
+  if (config.slot && !task) {
     const selector=$('mount');
     selector.hidden=false;
     selector.value=String(config.slot);
@@ -56,7 +62,13 @@
     };
     ui.text($('instruction'), slot2?'第二槽最小间距 15.5 mm，抓取 48 mm 积木。':'第一槽可完全闭合，抓取 32 mm 积木。');
   }
-  const sim=createArmSimulation(mj,xml,config);
+  if(task){
+    ui.text($('taskTitle'),task.title);
+    ui.text($('instruction'),task.instruction);
+    ui.text($('demo'),'演示任务');
+    ui.attr($('demo'),'title','从初始位置演示当前任务');
+  }
+  const sim=createArmSimulation(mj,xml,config,task);
   const view=createArmView(sim,library,bytes,[...feeds.querySelectorAll('canvas')]);
   const names={main:'主视角',head:'头部视角',Lwrist:'左腕相机',Rwrist:'右腕相机',wrist:'腕部相机'};
   function labels() {
@@ -159,7 +171,8 @@
       panel.querySelector('input').value=Math.round(100*(target-arm.closed[0])/(arm.opened[0]-arm.closed[0]));
       if(joints) panel.querySelectorAll('.jogs span').forEach((s,j)=>{s.textContent='J'+(j+1)+'  '+(q[j]*degrees).toFixed(1)+'°';});
       if(!dual) {
-        const values=[...xyz,...mm(sim.position(arm.block).toArray()),...mm([...arm.goalPoint.slice(0,2),config.size])];
+        const points=sim.challenge ? sim.challenge.readings() : [sim.position(arm.block).toArray(),[...arm.goalPoint.slice(0,2),config.size]];
+        const values=[...xyz,...mm(points.flat())];
         positions.forEach((cell,j)=>{
           const value=String(values[j]);
           if(cell.textContent!==value)cell.textContent=value;
@@ -173,12 +186,13 @@
     const dt=Math.min(64,Math.max(0,Math.round(time-last)));last=time;
     sim.advance(dt);
     if (wasPlaying!==sim.playing) {
-      ui.text($('demo'), sim.playing?'停止演示':'演示抓取');
-      if(wasPlaying&&sim.success()) wake('积木已归位');
+      ui.text($('demo'), sim.playing?'停止演示':task?'演示任务':'演示抓取');
+      if(wasPlaying&&sim.success()) wake(task?'已完成':'积木已归位');
       wasPlaying=sim.playing;
     }
+    if(task)ui.text($('instruction'),sim.success()?task.instruction:sim.challenge.hint());
     settled=sim.success()?settled+dt:0;
-    $('successBadge').hidden=settled<240;
+    $('successBadge').hidden=task?!sim.success():settled<240;
     const active=sim.playing||refresh>0||sim.arms.some(a=>a.motion);
     refresh-=dt;redraw+=dt;
     if (active || redraw>450) {readouts();view.render(true);redraw=0;}

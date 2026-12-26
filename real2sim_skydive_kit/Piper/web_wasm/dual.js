@@ -6,7 +6,7 @@ mountDualReference({
   jointLimits: PiperKinematics.limits.map(([lo, hi]) => [lo * 180 / Math.PI, hi * 180 / Math.PI]),
   setJoints: (sim, side, degrees) => sim.setJoints(side, degrees),
   hideShuffle: true,
-  scenes: [{ id: 'fruit_dual', title: '双臂水果入盒' }],
+  scenes: [{ id: 'fruit_dual', title: '双臂水果入盒' }, ...TaskKit.available('piper_dual')],
   async create(render) {
     await PiperGeometryReady;
     return createPiperSimulation(await loadPhysicsEngine(), true, render);
@@ -34,7 +34,7 @@ mountDualReference({
       if (p.gap !== undefined) sim.setGripper(p.side, Math.min(PiperModel.maxGap, Math.max(0, p.gap)));
     }
   },
-  selectScene: (sim) => sim.reset(),
+  selectScene: (sim,id) => TaskKit.switchTo(id),
   resetView: (sim) => sim.view.resetView(),
   reset: (sim) => sim.reset(),
   randomize: (sim) => sim.reset(),

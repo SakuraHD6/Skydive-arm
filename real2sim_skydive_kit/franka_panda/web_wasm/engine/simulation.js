@@ -47,6 +47,8 @@
       start: [0.405, 0.09, 0],
       goal: [0.56, -0.115, 0.012],
     },
+    { ...TaskKit.selected('panda', 'flip_cup'), ref: 'BiGym2 · FlipCup',
+      start: [.50, .13, .1082], goal: [0, 0, 0] },
   ];
   const vector = (a, n) => {
     if (
@@ -137,6 +139,7 @@
     // interface here rather than importing the reference's hidden-goal policy.
     // Coordinates are never used by the on-screen controls or IK.
     function taskStatus(width) {
+      if (config.id === 'flip_cup') return physics.cupStatus();
       const item = physics.objectPosition(config.id.startsWith('spatial') ? 'bowl' : config.id);
       if (!item) return { success: false, goalErrorMm: 0 };
       const distance = Math.hypot(item[0] - config.goal[0], item[1] - config.goal[1]);
@@ -157,10 +160,10 @@
         !reported ||
         Math.abs(reported.width - width) > 0.004 ||
         joints.some((q, i) => Math.abs(q - reported.joints[i]) > 1e-6) ||
-        completed !== reported.completed;
+        completed !== reported.completed || task.tiltDeg !== reported.tiltDeg;
       if (changed || moved || command) view.update(model);
       if (!moved && !command) return;
-      reported = { joints, width, completed };
+      reported = { joints, width, completed, tiltDeg: task.tiltDeg };
       serial++;
       const state = getState();
       onState(state);

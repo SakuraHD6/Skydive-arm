@@ -13,6 +13,7 @@
   const tasks = {
     lift_pot: '两只夹爪分别夹住两侧锅柄，一起将锅水平抬离桌面。',
     stack_blocks_two: '把红色积木放在桌面标记内，再将绿色积木叠在红色积木上，松开双爪。',
+    ...Object.fromEntries(TaskKit.available('panda_dual').map(t => [t.id, t.instruction])),
   };
   const number = (x) => Math.round(x * 1e6) / 1e6 || 0;
   const deg = 180 / Math.PI;
@@ -107,8 +108,9 @@
       serial = 0,
       previous,
       disposed = false;
+    const status = () => task === 'rack_plates' ? { task: physics.rackStatus() } : {};
     const getState = () => {
-      const result = { revision: serial, sceneId: task, instruction: tasks[task] };
+      const result = { revision: serial, sceneId: task, instruction: tasks[task], ...status() };
       for (const side of sides) result[side] = feedback(side, physics.read(side)).sensed;
       return result;
     };
@@ -116,13 +118,15 @@
       const readings = sides.map((side) => physics.read(side));
       const observed = readings.flatMap((s) => [...s.joints, s.left, s.right]);
       const propMoved = physics.paint();
+      const feedbackTask = status();
+      if (feedbackTask.task) observed.push(Number(feedbackTask.task.success), ...feedbackTask.task.seated.map(Number));
       if (!force && previous && observed.every((v, i) => Math.abs(v - previous[i]) < 1e-6)) {
         if (propMoved) view.invalidate();
         return;
       }
       previous = observed;
       const models = {},
-        state = { revision: serial, sceneId: task, instruction: tasks[task] };
+        state = { revision: serial, sceneId: task, instruction: tasks[task], ...feedbackTask };
       sides.forEach((side, i) => {
         const { model, sensed } = feedback(side, readings[i]);
         models[side] = model;

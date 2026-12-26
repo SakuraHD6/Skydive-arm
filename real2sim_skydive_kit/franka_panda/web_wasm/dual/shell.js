@@ -11,6 +11,7 @@ mountDualReference({
   scenes: [
     { id: 'lift_pot', title: '双臂抬锅' },
     { id: 'stack_blocks_two', title: '积木堆叠' },
+    ...TaskKit.available('panda_dual'),
   ],
   async create(render, fatal) {
     return createDualSimulation(await loadPhysicsEngine(), render, fatal);

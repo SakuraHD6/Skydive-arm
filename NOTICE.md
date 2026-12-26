@@ -11,6 +11,14 @@ The console code, simulation controls, browser pages and tests are available und
 [Apache License 2.0](LICENSE). The software license does not replace the terms of the third-party
 components listed below.
 
+## Manipulation exercises
+
+The drawer and push-button exercises follow Meta-World task designs. The paired reach,
+cup flip and plate racks are based on BiGym2 task objectives. The T push, digit ordering
+and fruit sorting exercises adapt RoboDojo trial concepts. Their layouts, dimensions,
+collision shapes, scoring and trajectories are specific to this simulator. These exercises
+are not benchmark replicas. They use local geometry and do not bundle Isaac Sim scenes.
+
 ## Third-party components
 
 Full license texts and upstream notices are kept next to the code that uses them, in these folders:

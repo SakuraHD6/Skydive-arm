@@ -63,7 +63,7 @@
   }
 
   function create(scene, id, seed = 0) {
-    if (!['lift_pot', 'stack_blocks_two'].includes(id)) throw new RangeError('未知双臂任务');
+    if (!['lift_pot', 'stack_blocks_two', 'rack_plates'].includes(id)) throw new RangeError('未知双臂任务');
     if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff)
       throw new RangeError('布局编号须为无符号 32 位整数');
     const random = seed ? sample(seed) : null;
@@ -113,7 +113,40 @@
       return node;
     }
 
-    if (id === 'lift_pot') {
+    if (id === 'rack_plates') {
+      // Two vertical plates. A flat chord at each end keeps the plates stable on the bench.
+      const enamel = material(0xfff9ea, .26), frame = material(0x344659, .42, .15);
+      const y = random ? random(-.168, -.104) : -.13;
+      for (const sign of [-1, 1]) {
+        const side = sign < 0 ? 'left' : 'right';
+        const accent = material(sign < 0 ? 0x008c92 : 0xeb7034, .32);
+        const x = sign * (random ? random(.186,.246) : .218);
+        const vertices = [];
+        for (let i = 0; i < 24; ++i) {
+          const a = (i + .5) * Math.PI / 12;
+          for (const v of [-.007, .007]) vertices.push([.070*Math.sin(a), v, .070*Math.cos(a)]);
+        }
+        const plate = rigid('plate_' + side, [x,y,.06955], 0, .138, [{ type: 'hull', vertices }]);
+        const face = new T.Group();
+        plate.add(face);
+        face.rotation.x = Math.PI / 2;
+        lathe(face, enamel, [[0,-5],[39,-5],[57,-6],[68,-7],[70,-5],[70,5],[68,7],
+          [61,7],[46,1],[42,0],[0,0]]);
+        ring(face, accent, 6.8, 65, 1.1);
+        ring(face, accent, -6.6, 65, 1.1);
+        const parts = [slab(0,0,8,192,100,16)];
+        const rack = rigid('rack_' + side, [sign*.167,.118,0], 0, 0, parts);
+        box(rack, frame, 0,0,8,192,100,16,4);
+        for (const k of [-1,1]) {
+          parts.push(slab(k*80,0,34,10,90,36));
+          box(rack, frame, k*80,0,34,10,90,36,3);
+          for (const j of [-1,1]) {
+            parts.push(slab(k*38,j*17,42,24,12,52));
+            box(rack, accent, k*38,j*17,42,24,12,52,4);
+          }
+        }
+      }
+    } else if (id === 'lift_pot') {
       // The original 060_kitchenpot meshes are replaced by one closed enamel
       // pot. Its handle axis is X by construction (no asset-frame yaw offset).
       const x = random ? random(-0.05, 0.05) : 0;

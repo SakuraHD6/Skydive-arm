@@ -33,7 +33,7 @@
   <select id="sceneSelect" aria-label="选择场景"><option value="block">积木归位</option></select>
   <main class="studio">
     <section class="task-row">
-      <strong class="scene-choice" data-icon="target">积木归位</strong>
+      <strong class="scene-choice" data-icon="target"><span id="taskTitle">积木归位</span></strong>
       <select id="mount" hidden aria-label="夹指安装槽位，切换后重置场景" title="切换夹指槽位会重置场景">
         <option value="1">第一槽 · 小件</option>
         <option value="2">第二槽 · 原厂示例</option>
@@ -65,13 +65,15 @@
     </div>
     <section id="panels" aria-label="机械臂控制"></section>
   </main>
-  <script src="../locale.js?v=5f77408641f8"></script>
+  <script src="../locale.js?v=f5e47b86ed9e"></script>
   <script src="../studio.js?v=bd6b40de6109"></script>
+  <script src="../task-kit.js?v=071c3fe4f318"></script>
   <script src="../vendor/three.min.js?v=518569adc298"></script>
   <script src="../vendor/mujoco-loader.js?v=f6afa2c73cd9"></script>
   <script src="../engine/start.js?v=412ef6466756"></script>
-  <script src="simulation.js?v=2b958a3820d2"></script>
-  <script src="view.js?v=a177149dc70d"></script>
-  <script src="app.js?v=d6d361b3f6da"></script>
+  <script src="tasks.js?v=b25d573db727"></script>
+  <script src="simulation.js?v=d0763305967d"></script>
+  <script src="view.js?v=3e5ca0a37746"></script>
+  <script src="app.js?v=a42abeeeaa70"></script>
 </body>
 </html>

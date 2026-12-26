@@ -176,7 +176,7 @@
             return geom(s, `mass="${partMass}" friction="${friction} .002 .00025"`);
           })
           .join('');
-        return `<body name="prop${i}" pos="${fmt(pos)}" quat="${fmt([w, x, y, z])}"><freejoint/>${hulls}</body>`;
+        return `<body name="prop${i}" pos="${fmt(pos)}" quat="${fmt([w, x, y, z])}">${mass === 0 ? '' : '<freejoint/>'}${hulls}</body>`;
       })
       .join('');
     return `<mujoco model="skydive_dual">
@@ -198,7 +198,7 @@
     const model = mj.MjModel.from_xml_string(modelText(config));
     const data = new mj.MjData(model);
     const objects = config.props.map((p, i) => ({
-      node: p.node,
+      id: p.id, node: p.node,
       index: mj.mj_name2id(model, mj.mjtObj.mjOBJ_BODY.value, 'prop' + i),
     }));
     const advance = (n) => {
@@ -214,7 +214,24 @@
         throw new Error('动力学状态异常，请重置场景');
       return { joints, left, right, width: clamp((left + right) * 1000, 0, 80) };
     }
+    const body = name => objects.find(o => o.id === name).index;
+    const fingers = sides.flatMap(side => sides.map(f =>
+      mj.mj_name2id(model, mj.mjtObj.mjOBJ_BODY.value, side + '_' + f)));
+    let settled;
+    function rackStatus() {
+      const seated = sides.map(side => {
+        const i = body('plate_' + side), rack = body('rack_' + side);
+        const delta = axis => data.xpos[3*i + axis] - data.xpos[3*rack + axis];
+        return Math.abs(delta(0)) < .016 && Math.abs(delta(1)) < .007 &&
+          Math.abs(delta(2) - .0854) < .003 && Math.abs(data.xmat[9*i + 4]) > Math.cos(Math.PI/30) &&
+          TaskKit.still(data, model, i) && TaskKit.touching(data, model, i, rack) &&
+          !TaskKit.touching(data, model, i, 0) && fingers.every(f => !TaskKit.touching(data, model, i, f));
+      });
+      const valid = seated.every(Boolean) && sides.every(side => read(side).width > 24);
+      return { success: settled(data.time, valid), seated };
+    }
     function reset() {
+      settled = TaskKit.dwell(.35);
       mj.mj_resetData(model, data);
       for (const side of sides) {
         const home = [...K.home, 0.04, 0.04];
@@ -307,6 +324,6 @@
       model.delete();
     }
     reset();
-    return { read, drive, advance, paint, reset, dispose, dt };
+    return { read, drive, advance, paint, reset, dispose, dt, rackStatus };
   };
 })();
